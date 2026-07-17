@@ -14,12 +14,13 @@ final class Deck {
     var cards: [MemoryCard]
 
     init(
+        id: UUID = UUID(),
         name: String,
         sortOrder: Int = 0,
         isSystemDeck: Bool = false,
         now: Date = .now
     ) {
-        id = UUID()
+        self.id = id
         self.name = name
         createdAt = now
         updatedAt = now

@@ -11,7 +11,6 @@
 		319A00300000000000000002 /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000002 /* AppRootView.swift */; };
 		319A00300000000000000003 /* Deck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000003 /* Deck.swift */; };
 		319A00300000000000000004 /* MemoryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000004 /* MemoryCard.swift */; };
-		319A00300000000000000005 /* ReviewResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000005 /* ReviewResult.swift */; };
 		319A00300000000000000006 /* ReviewSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000006 /* ReviewSession.swift */; };
 		319A00300000000000000007 /* MnemeModelContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000007 /* MnemeModelContainer.swift */; };
 		319A00300000000000000008 /* LibraryRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000008 /* LibraryRootView.swift */; };
@@ -28,6 +27,16 @@
 		319A00300000000000000013 /* CardListColumn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000015 /* CardListColumn.swift */; };
 		319A00300000000000000014 /* CardDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000016 /* CardDetailView.swift */; };
 		319A00300000000000000015 /* CardEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000017 /* CardEditorView.swift */; };
+		319A00300000000000000016 /* StudyPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000018 /* StudyPreferences.swift */; };
+		319A00300000000000000017 /* StudySetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000019 /* StudySetupView.swift */; };
+		319A00300000000000000018 /* MnemeArchive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A0010000000000000001A /* MnemeArchive.swift */; };
+		319A00300000000000000019 /* MnemeArchiveDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A0010000000000000001B /* MnemeArchiveDocument.swift */; };
+		319A0030000000000000001A /* MnemeArchiveService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A0010000000000000001C /* MnemeArchiveService.swift */; };
+		319A0030000000000000001B /* DataTransferView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A0010000000000000001D /* DataTransferView.swift */; };
+		319A0030000000000000001C /* ArchiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A0010000000000000001E /* ArchiveTests.swift */; };
+		319A0030000000000000001D /* CardBatchImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000020 /* CardBatchImport.swift */; };
+		319A0030000000000000001E /* CardBatchImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000021 /* CardBatchImportView.swift */; };
+		319A0030000000000000001F /* CardBatchImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000022 /* CardBatchImportTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -47,7 +56,6 @@
 		319A00100000000000000002 /* AppRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRootView.swift; sourceTree = "<group>"; };
 		319A00100000000000000003 /* Deck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Deck.swift; sourceTree = "<group>"; };
 		319A00100000000000000004 /* MemoryCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryCard.swift; sourceTree = "<group>"; };
-		319A00100000000000000005 /* ReviewResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewResult.swift; sourceTree = "<group>"; };
 		319A00100000000000000006 /* ReviewSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewSession.swift; sourceTree = "<group>"; };
 		319A00100000000000000007 /* MnemeModelContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MnemeModelContainer.swift; sourceTree = "<group>"; };
 		319A00100000000000000008 /* LibraryRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryRootView.swift; sourceTree = "<group>"; };
@@ -66,6 +74,17 @@
 		319A00100000000000000015 /* CardListColumn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardListColumn.swift; sourceTree = "<group>"; };
 		319A00100000000000000016 /* CardDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardDetailView.swift; sourceTree = "<group>"; };
 		319A00100000000000000017 /* CardEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardEditorView.swift; sourceTree = "<group>"; };
+		319A00100000000000000018 /* StudyPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyPreferences.swift; sourceTree = "<group>"; };
+		319A00100000000000000019 /* StudySetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudySetupView.swift; sourceTree = "<group>"; };
+		319A0010000000000000001A /* MnemeArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MnemeArchive.swift; sourceTree = "<group>"; };
+		319A0010000000000000001B /* MnemeArchiveDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MnemeArchiveDocument.swift; sourceTree = "<group>"; };
+		319A0010000000000000001C /* MnemeArchiveService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MnemeArchiveService.swift; sourceTree = "<group>"; };
+		319A0010000000000000001D /* DataTransferView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataTransferView.swift; sourceTree = "<group>"; };
+		319A0010000000000000001E /* ArchiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveTests.swift; sourceTree = "<group>"; };
+		319A0010000000000000001F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		319A00100000000000000020 /* CardBatchImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardBatchImport.swift; sourceTree = "<group>"; };
+		319A00100000000000000021 /* CardBatchImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardBatchImportView.swift; sourceTree = "<group>"; };
+		319A00100000000000000022 /* CardBatchImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardBatchImportTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -140,6 +159,8 @@
 			isa = PBXGroup;
 			children = (
 				319A0005000000000000000C /* Persistence */,
+				319A00050000000000000012 /* Preferences */,
+				319A00050000000000000013 /* Transfer */,
 				319A0005000000000000000D /* Repositories */,
 			);
 			path = Data;
@@ -175,6 +196,7 @@
 			isa = PBXGroup;
 			children = (
 				319A0010000000000000000A /* Mneme.entitlements */,
+				319A0010000000000000001F /* Info.plist */,
 			);
 			path = Supporting;
 			sourceTree = "<group>";
@@ -184,7 +206,6 @@
 			children = (
 				319A00100000000000000003 /* Deck.swift */,
 				319A00100000000000000004 /* MemoryCard.swift */,
-				319A00100000000000000005 /* ReviewResult.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -213,6 +234,25 @@
 			path = Repositories;
 			sourceTree = "<group>";
 		};
+		319A00050000000000000012 /* Preferences */ = {
+			isa = PBXGroup;
+			children = (
+				319A00100000000000000018 /* StudyPreferences.swift */,
+			);
+			path = Preferences;
+			sourceTree = "<group>";
+		};
+		319A00050000000000000013 /* Transfer */ = {
+			isa = PBXGroup;
+			children = (
+				319A00100000000000000020 /* CardBatchImport.swift */,
+				319A0010000000000000001A /* MnemeArchive.swift */,
+				319A0010000000000000001B /* MnemeArchiveDocument.swift */,
+				319A0010000000000000001C /* MnemeArchiveService.swift */,
+			);
+			path = Transfer;
+			sourceTree = "<group>";
+		};
 		319A0005000000000000000E /* Library */ = {
 			isa = PBXGroup;
 			children = (
@@ -222,6 +262,8 @@
 				319A00100000000000000015 /* CardListColumn.swift */,
 				319A00100000000000000016 /* CardDetailView.swift */,
 				319A00100000000000000017 /* CardEditorView.swift */,
+				319A0010000000000000001D /* DataTransferView.swift */,
+				319A00100000000000000021 /* CardBatchImportView.swift */,
 			);
 			path = Library;
 			sourceTree = "<group>";
@@ -230,6 +272,7 @@
 			isa = PBXGroup;
 			children = (
 				319A0010000000000000000E /* ReviewFlowView.swift */,
+				319A00100000000000000019 /* StudySetupView.swift */,
 			);
 			path = Review;
 			sourceTree = "<group>";
@@ -264,6 +307,8 @@
 				319A0010000000000000000F /* ReviewSessionTests.swift */,
 				319A00100000000000000010 /* MemoryCardTests.swift */,
 				319A00100000000000000011 /* PersistenceTests.swift */,
+				319A0010000000000000001E /* ArchiveTests.swift */,
+				319A00100000000000000022 /* CardBatchImportTests.swift */,
 			);
 			path = MnemeTests;
 			sourceTree = "<group>";
@@ -381,17 +426,24 @@
 				319A00300000000000000010 /* ApplicationDelegate.swift in Sources */,
 				319A00300000000000000003 /* Deck.swift in Sources */,
 				319A00300000000000000004 /* MemoryCard.swift in Sources */,
-				319A00300000000000000005 /* ReviewResult.swift in Sources */,
 				319A00300000000000000006 /* ReviewSession.swift in Sources */,
 				319A00300000000000000007 /* MnemeModelContainer.swift in Sources */,
+				319A00300000000000000016 /* StudyPreferences.swift in Sources */,
+				319A00300000000000000018 /* MnemeArchive.swift in Sources */,
+				319A00300000000000000019 /* MnemeArchiveDocument.swift in Sources */,
+				319A0030000000000000001A /* MnemeArchiveService.swift in Sources */,
+				319A0030000000000000001D /* CardBatchImport.swift in Sources */,
 				319A00300000000000000008 /* LibraryRootView.swift in Sources */,
 				319A00300000000000000011 /* LibraryTypes.swift in Sources */,
 				319A00300000000000000012 /* LibrarySidebar.swift in Sources */,
 				319A00300000000000000013 /* CardListColumn.swift in Sources */,
 				319A00300000000000000014 /* CardDetailView.swift in Sources */,
 				319A00300000000000000015 /* CardEditorView.swift in Sources */,
+				319A0030000000000000001B /* DataTransferView.swift in Sources */,
+				319A0030000000000000001E /* CardBatchImportView.swift in Sources */,
 				319A00300000000000000009 /* EmptyStateView.swift in Sources */,
 				319A0030000000000000000C /* ReviewFlowView.swift in Sources */,
+				319A00300000000000000017 /* StudySetupView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -403,6 +455,8 @@
 				319A0030000000000000000D /* ReviewSessionTests.swift in Sources */,
 				319A0030000000000000000E /* MemoryCardTests.swift in Sources */,
 				319A0030000000000000000F /* PersistenceTests.swift in Sources */,
+				319A0030000000000000001C /* ArchiveTests.swift in Sources */,
+				319A0030000000000000001F /* CardBatchImportTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -452,13 +506,19 @@
 		319A00520000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = src/Mneme/Supporting/Mneme.entitlements;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = src/Mneme/Supporting/Mneme.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = src/Mneme/Supporting/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -467,22 +527,32 @@
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jason.Mneme;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
 		319A00530000000000000001 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = src/Mneme/Supporting/Mneme.entitlements;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = src/Mneme/Supporting/Mneme.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_HARDENED_RUNTIME = YES;
-				GENERATE_INFOPLIST_FILE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = src/Mneme/Supporting/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -491,9 +561,13 @@
 				MARKETING_VERSION = 0.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jason.Mneme;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = macosx;
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};

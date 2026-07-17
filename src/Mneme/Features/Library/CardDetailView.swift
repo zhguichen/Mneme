@@ -28,8 +28,16 @@ struct CardDetailView: View {
                 }
             }
             .frame(maxWidth: 720, alignment: .leading)
-            .padding(36)
+            .padding(contentPadding)
         }
+    }
+
+    private var contentPadding: CGFloat {
+#if os(macOS)
+        36
+#else
+        20
+#endif
     }
 
     private var lastReviewedText: String {

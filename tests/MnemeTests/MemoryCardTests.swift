@@ -2,7 +2,7 @@ import XCTest
 @testable import Mneme
 
 final class MemoryCardTests: XCTestCase {
-    func testMovingCardKeepsItsReviewHistoryAndModificationDate() {
+    func testMovingCardKeepsContentAndReviewDatesButTracksPlacementDate() {
         let originalDate = Date(timeIntervalSinceReferenceDate: 123)
         let sourceDeck = Deck(name: "来源", now: originalDate)
         let destinationDeck = Deck(name: "目标", now: originalDate)
@@ -12,20 +12,14 @@ final class MemoryCardTests: XCTestCase {
             deck: sourceDeck,
             now: originalDate
         )
-        card.reviewCount = 3
-        card.rememberedCount = 2
-        card.forgottenCount = 1
         card.lastReviewedAt = Date(timeIntervalSinceReferenceDate: 456)
-        card.lastReviewResult = .forgotten
 
-        card.deck = destinationDeck
+        let movedAt = Date(timeIntervalSinceReferenceDate: 789)
+        card.move(to: destinationDeck, now: movedAt)
 
         XCTAssertEqual(card.deck.id, destinationDeck.id)
         XCTAssertEqual(card.updatedAt, originalDate)
-        XCTAssertEqual(card.reviewCount, 3)
-        XCTAssertEqual(card.rememberedCount, 2)
-        XCTAssertEqual(card.forgottenCount, 1)
+        XCTAssertEqual(card.placementUpdatedAt, movedAt)
         XCTAssertEqual(card.lastReviewedAt, Date(timeIntervalSinceReferenceDate: 456))
-        XCTAssertEqual(card.lastReviewResult, .forgotten)
     }
 }

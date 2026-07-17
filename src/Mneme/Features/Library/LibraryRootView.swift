@@ -2,6 +2,8 @@ import SwiftData
 import SwiftUI
 
 struct LibraryRootView: View {
+    private let studyPreferences = StudyPreferences()
+
     @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.modelContext) private var modelContext
     @Query(sort: [SortDescriptor(\Deck.sortOrder), SortDescriptor(\Deck.createdAt)]) private var decks: [Deck]
@@ -20,19 +22,18 @@ struct LibraryRootView: View {
     @State private var deckAwaitingPermanentDeletion: UUID?
     @State private var cardPendingDeletion: UUID?
     @State private var persistenceError: String?
-    @State private var reviewPresentation: ReviewPresentation?
+    @State private var studySetupRequest: StudySetupRequest?
+    @State private var studyPresentation: StudyPresentation?
+    @State private var preferredCompactColumn: NavigationSplitViewColumn = .sidebar
 
     init() {}
 
     var body: some View {
         ZStack {
-            if let presentation = reviewPresentation {
+            if let presentation = studyPresentation {
                 ReviewFlowView(
                     presentation: presentation,
-                    onExit: finishReview,
-                    onReviewStillLearning: { cardIDs in
-                        startStillLearningReview(from: presentation, cardIDs: cardIDs)
-                    }
+                    onExit: finishStudy
                 )
                 .id(presentation.id)
                 .transition(.opacity)
@@ -44,7 +45,7 @@ struct LibraryRootView: View {
     }
 
     private var libraryContent: some View {
-        NavigationSplitView {
+        NavigationSplitView(preferredCompactColumn: $preferredCompactColumn) {
             LibrarySidebar(
                 decks: decks,
                 selectedScope: selectedScope,
@@ -53,7 +54,7 @@ struct LibraryRootView: View {
                 onRenameDeck: { deck in deckEditorRequest = .rename(deck) },
                 onDeleteDeck: requestDeckDeletion,
                 onCreateCardInDeck: { deck in requestNewCard(in: deck.id) },
-                onStartReview: { deck in requestNavigation(.startReview(.deck(deck.id))) },
+                onStartStudy: { deck in requestNavigation(.startStudy(.deck(deck.id))) },
                 onMoveDecks: moveDecks
             )
             .navigationTitle("Mneme")
@@ -63,6 +64,9 @@ struct LibraryRootView: View {
         }
         .navigationSplitViewStyle(.balanced)
         .toolbar {
+            ToolbarItem(placement: .secondaryAction) {
+                DataTransferToolbarButton(defaultDeckID: defaultDeckID)
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button("新建卡片", systemImage: "plus") {
                     requestNewCard()
@@ -76,6 +80,15 @@ struct LibraryRootView: View {
             DeckEditorSheet(request: request) { name in
                 saveDeck(named: name, for: request)
             }
+        }
+        .sheet(item: $studySetupRequest) { request in
+            StudySetupView(
+                request: request,
+                preferences: studyPreferences,
+                onStart: { configuration in
+                    startStudy(from: request, configuration: configuration)
+                }
+            )
         }
         .confirmationDialog("保存对这张卡片的修改？", isPresented: $showsUnsavedChangesDialog) {
             Button("保存") {
@@ -155,7 +168,7 @@ struct LibraryRootView: View {
                 decks: decks,
                 onSelectCard: { requestNavigation(.selectCard($0)) },
                 onCreateCard: { requestNewCard() },
-                onStartReview: { requestNavigation(.startReview(selectedScope)) },
+                onStartStudy: { requestNavigation(.startStudy(selectedScope)) },
                 onMoveCard: moveCard,
                 onRequestDeleteCard: { cardPendingDeletion = $0 }
             )
@@ -184,7 +197,7 @@ struct LibraryRootView: View {
                     decks: decks,
                     onSelectCard: { requestNavigation(.selectCard($0)) },
                     onCreateCard: { requestNewCard() },
-                    onStartReview: { requestNavigation(.startReview(selectedScope)) },
+                    onStartStudy: { requestNavigation(.startStudy(selectedScope)) },
                     onMoveCard: moveCard,
                     onRequestDeleteCard: { cardPendingDeletion = $0 }
                 )
@@ -309,6 +322,7 @@ struct LibraryRootView: View {
             selectedCardID = nil
             editorMode = .none
             originalDraft = nil
+            preferredCompactColumn = .detail
         case let .selectCard(cardID):
             selectedCardID = cardID
             editorMode = cardID == nil ? .none : .viewing
@@ -318,8 +332,9 @@ struct LibraryRootView: View {
             cardDraft = CardDraft(deckID: deckID)
             originalDraft = nil
             editorMode = .creating
-        case let .startReview(scope):
-            startReview(for: scope)
+            preferredCompactColumn = .detail
+        case let .startStudy(scope):
+            prepareStudy(for: scope)
         }
     }
 
@@ -468,7 +483,7 @@ struct LibraryRootView: View {
 
         if retainingCards {
             for card in deck.cards {
-                card.deck = systemDeck
+                card.move(to: systemDeck)
             }
         } else {
             for card in deck.cards {
@@ -506,7 +521,7 @@ struct LibraryRootView: View {
         }
 
         let previousDeckID = card.deck.id
-        card.deck = destinationDeck
+        card.move(to: destinationDeck)
         guard saveChanges() else {
             return
         }
@@ -531,64 +546,53 @@ struct LibraryRootView: View {
         }
     }
 
-    private func startReview(for scope: LibraryScope) {
+    private func prepareStudy(for scope: LibraryScope) {
         let cards: [MemoryCard]
         let title: String
-        let sourceDeckID: UUID?
 
         switch scope {
         case .allCards:
             return
-        case .recentlyForgotten:
-            cards = allCards.filter { $0.lastReviewResult == .forgotten }
-            title = "最近忘记"
-            sourceDeckID = nil
         case let .deck(deckID):
             guard let deck = decks.first(where: { $0.id == deckID }) else {
                 return
             }
             cards = allCards.filter { $0.deck.id == deckID }
             title = deck.name
-            sourceDeckID = deckID
         }
 
         guard !cards.isEmpty else {
             return
         }
 
-        withAnimation(reviewTransitionAnimation) {
-            reviewPresentation = ReviewPresentation(
-                title: title,
-                sourceDeckID: sourceDeckID,
-                cards: cards.map {
-                    ReviewCardSnapshot(cardID: $0.id, question: $0.question, answer: $0.answer)
-                }
+        studySetupRequest = StudySetupRequest(
+            title: title,
+            cards: cards.map {
+                ReviewCardSnapshot(cardID: $0.id, question: $0.question, answer: $0.answer)
+            }
+        )
+    }
+
+    private func startStudy(
+        from request: StudySetupRequest,
+        configuration: StudyConfiguration
+    ) {
+        withAnimation(studyTransitionAnimation) {
+            studyPresentation = StudyPresentation(
+                title: request.title,
+                cards: request.cards,
+                configuration: configuration
             )
         }
     }
 
-    private func startStillLearningReview(from presentation: ReviewPresentation, cardIDs: [UUID]) {
-        let cards = presentation.cards.filter { cardIDs.contains($0.id) }
-        guard !cards.isEmpty else {
-            finishReview()
-            return
-        }
-        withAnimation(reviewTransitionAnimation) {
-            reviewPresentation = ReviewPresentation(
-                title: "仍需学习",
-                sourceDeckID: presentation.sourceDeckID,
-                cards: cards
-            )
+    private func finishStudy() {
+        withAnimation(studyTransitionAnimation) {
+            studyPresentation = nil
         }
     }
 
-    private func finishReview() {
-        withAnimation(reviewTransitionAnimation) {
-            reviewPresentation = nil
-        }
-    }
-
-    private var reviewTransitionAnimation: Animation? {
+    private var studyTransitionAnimation: Animation? {
         accessibilityReduceMotion ? nil : .easeInOut(duration: 0.22)
     }
 
@@ -607,8 +611,6 @@ struct LibraryRootView: View {
         switch scope {
         case .allCards:
             return "全部卡片"
-        case .recentlyForgotten:
-            return "最近忘记"
         case let .deck(deckID):
             return decks.first(where: { $0.id == deckID })?.name ?? "卡组"
         }

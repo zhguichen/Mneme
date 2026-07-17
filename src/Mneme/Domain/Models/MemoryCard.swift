@@ -8,32 +8,28 @@ final class MemoryCard {
     var answer: String
     var createdAt: Date
     var updatedAt: Date
+    var placementUpdatedAt: Date?
     var lastReviewedAt: Date?
-    var lastReviewResultRaw: String?
-    var reviewCount: Int
-    var rememberedCount: Int
-    var forgottenCount: Int
     var deck: Deck
 
-    var lastReviewResult: ReviewResult? {
-        get { lastReviewResultRaw.flatMap(ReviewResult.init(rawValue:)) }
-        set { lastReviewResultRaw = newValue?.rawValue }
-    }
-
     init(
+        id: UUID = UUID(),
         question: String,
         answer: String,
         deck: Deck,
         now: Date = .now
     ) {
-        id = UUID()
+        self.id = id
         self.question = question
         self.answer = answer
         createdAt = now
         updatedAt = now
+        placementUpdatedAt = now
         self.deck = deck
-        reviewCount = 0
-        rememberedCount = 0
-        forgottenCount = 0
+    }
+
+    func move(to deck: Deck, now: Date = .now) {
+        self.deck = deck
+        placementUpdatedAt = now
     }
 }

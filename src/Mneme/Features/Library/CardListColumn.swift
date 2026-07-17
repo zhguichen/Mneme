@@ -11,7 +11,7 @@ struct CardListColumn: View {
     let decks: [Deck]
     let onSelectCard: (UUID) -> Void
     let onCreateCard: () -> Void
-    let onStartReview: () -> Void
+    let onStartStudy: () -> Void
     let onMoveCard: (UUID, UUID) -> Void
     let onRequestDeleteCard: (UUID) -> Void
 
@@ -23,7 +23,7 @@ struct CardListColumn: View {
         decks: [Deck],
         onSelectCard: @escaping (UUID) -> Void,
         onCreateCard: @escaping () -> Void,
-        onStartReview: @escaping () -> Void,
+        onStartStudy: @escaping () -> Void,
         onMoveCard: @escaping (UUID, UUID) -> Void,
         onRequestDeleteCard: @escaping (UUID) -> Void
     ) {
@@ -34,13 +34,12 @@ struct CardListColumn: View {
         self.decks = decks
         self.onSelectCard = onSelectCard
         self.onCreateCard = onCreateCard
-        self.onStartReview = onStartReview
+        self.onStartStudy = onStartStudy
         self.onMoveCard = onMoveCard
         self.onRequestDeleteCard = onRequestDeleteCard
 
         let sort = [SortDescriptor(\MemoryCard.updatedAt, order: .reverse)]
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let forgottenResult = ReviewResult.forgotten.rawValue
         if !query.isEmpty {
             _cards = Query(
                 filter: #Predicate<MemoryCard> { card in
@@ -52,13 +51,6 @@ struct CardListColumn: View {
             switch scope {
             case .allCards:
                 _cards = Query(sort: sort)
-            case .recentlyForgotten:
-                _cards = Query(
-                    filter: #Predicate<MemoryCard> { card in
-                        card.lastReviewResultRaw == forgottenResult
-                    },
-                    sort: sort
-                )
             case let .deck(deckID):
                 _cards = Query(
                     filter: #Predicate<MemoryCard> { card in
@@ -77,7 +69,7 @@ struct CardListColumn: View {
                 count: cards.count,
                 showsReviewAction: searchText.isEmpty && scope.canReview,
                 onCreateCard: onCreateCard,
-                onStartReview: onStartReview
+                onStartStudy: onStartStudy
             )
 
             if cards.isEmpty {
@@ -111,7 +103,7 @@ private struct CardListHeader: View {
     let count: Int
     let showsReviewAction: Bool
     let onCreateCard: () -> Void
-    let onStartReview: () -> Void
+    let onStartStudy: () -> Void
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -126,12 +118,12 @@ private struct CardListHeader: View {
             Spacer()
 
             if showsReviewAction {
-                Button("开始复习", systemImage: "play.fill", action: onStartReview)
+                Button("开始学习", systemImage: "play.fill", action: onStartStudy)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
                     .keyboardShortcut("r", modifiers: .command)
                     .disabled(count == 0)
-                    .accessibilityLabel("开始复习当前卡组")
+                    .accessibilityLabel("设置并开始学习当前卡组")
             }
 
             Button("新建卡片", systemImage: "plus", action: onCreateCard)
@@ -177,9 +169,6 @@ private struct CardListEmptyState: View {
         if isSearching {
             return "没有找到相关卡片"
         }
-        if scope == .recentlyForgotten {
-            return "没有最近忘记的卡片"
-        }
         return "这个卡组还没有卡片"
     }
 
@@ -187,10 +176,7 @@ private struct CardListEmptyState: View {
         if isSearching {
             return "换一个关键词试试。"
         }
-        if scope == .recentlyForgotten {
-            return "完成复习后，最近忘记的卡片会显示在这里。"
-        }
-        return "创建第一张卡片，然后开始复习。"
+        return "创建第一张卡片，然后开始学习。"
     }
 }
 

@@ -1,46 +1,113 @@
 import SwiftData
 import SwiftUI
 
-struct ReviewPresentation: Identifiable {
-    let id: UUID
+struct StudyPresentation: Identifiable {
+    let id = UUID()
     let title: String
-    let sourceDeckID: UUID?
     let cards: [ReviewCardSnapshot]
+    let configuration: StudyConfiguration
 
-    init(title: String, sourceDeckID: UUID? = nil, cards: [ReviewCardSnapshot]) {
-        id = UUID()
+    init(
+        title: String,
+        cards: [ReviewCardSnapshot],
+        configuration: StudyConfiguration
+    ) {
         self.title = title
-        self.sourceDeckID = sourceDeckID
-        self.cards = cards
+        self.cards = configuration.orderedCards(cards)
+        self.configuration = configuration
     }
 }
 
 struct ReviewFlowView: View {
-    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.modelContext) private var modelContext
     @Query private var persistedCards: [MemoryCard]
 
-    @State private var session: ReviewSession
-    @State private var phase: ReviewPhase = .question
-    @State private var showsExitConfirmation = false
-    @State private var persistenceError: String?
+    @State private var persistenceError = ""
+    @State private var showsPersistenceError = false
 
-    let presentation: ReviewPresentation
+    let presentation: StudyPresentation
     let onExit: () -> Void
-    let onReviewStillLearning: ([UUID]) -> Void
+
+    var body: some View {
+        Group {
+            switch presentation.configuration.mode {
+            case .selfReview:
+                SelfReviewFlowView(
+                    presentation: presentation,
+                    onExit: onExit,
+                    onCardCompleted: recordCompletion
+                )
+            case .automaticMemory:
+                AutomaticMemoryFlowView(
+                    presentation: presentation,
+                    onExit: onExit,
+                    onCardCompleted: recordCompletion
+                )
+            }
+        }
+        .alert("无法保存上次复习日期", isPresented: $showsPersistenceError) {
+            Button("好") {
+                persistenceError = ""
+            }
+        } message: {
+            Text(persistenceError)
+        }
+    }
+
+    private func recordCompletion(for cardID: UUID) -> Bool {
+        guard let card = persistedCards.first(where: { $0.id == cardID }) else {
+            persistenceError = "找不到需要更新时间的卡片。"
+            showsPersistenceError = true
+            return false
+        }
+
+        let previousDate = card.lastReviewedAt
+        card.lastReviewedAt = .now
+
+        do {
+            try modelContext.save()
+            return true
+        } catch {
+            card.lastReviewedAt = previousDate
+            persistenceError = error.localizedDescription
+            showsPersistenceError = true
+            return false
+        }
+    }
+}
+
+private enum SelfReviewChoice {
+    case remembered
+    case forgotten
+}
+
+private enum SelfReviewPhase: Equatable {
+    case question
+    case answer
+}
+
+private struct SelfReviewFlowView: View {
+    @State private var session: ReviewSession
+    @State private var phase: SelfReviewPhase = .question
+    @State private var showsExitConfirmation = false
+    @FocusState private var isReviewFocused: Bool
+
+    let presentation: StudyPresentation
+    let onExit: () -> Void
+    let onCardCompleted: (UUID) -> Bool
 
     init(
-        presentation: ReviewPresentation,
+        presentation: StudyPresentation,
         onExit: @escaping () -> Void,
-        onReviewStillLearning: @escaping ([UUID]) -> Void
+        onCardCompleted: @escaping (UUID) -> Bool
     ) {
         self.presentation = presentation
         self.onExit = onExit
-        self.onReviewStillLearning = onReviewStillLearning
+        self.onCardCompleted = onCardCompleted
         _session = State(
             initialValue: ReviewSession(
                 cards: presentation.cards,
-                sourceDeckID: presentation.sourceDeckID
+                shuffle: false
             )
         )
     }
@@ -48,46 +115,38 @@ struct ReviewFlowView: View {
     var body: some View {
         Group {
             if session.isComplete {
-                ReviewResultView(
-                    session: session,
-                    onReviewStillLearning: {
-                        onReviewStillLearning(session.stillLearningCardIDs)
-                    },
+                StudyCompletionView(
+                    title: "自主复习完成",
+                    cardCount: session.originalCardCount,
                     onDone: onExit
                 )
             } else if let item = session.currentItem {
-                ReviewCardView(
+                StudyCardView(
                     title: presentation.title,
                     progressText: session.progressText,
                     card: item.card,
-                    phase: phase,
-                    onExit: { showsExitConfirmation = true },
-                    onRevealAnswer: revealAnswer,
-                    onForgotten: { evaluate(as: .forgotten) },
-                    onRemembered: { evaluate(as: .remembered) }
-                )
-                .id(item.id)
-                .transition(
-                    .asymmetric(
-                        insertion: .move(edge: .trailing).combined(with: .opacity),
-                        removal: .opacity
+                    showsAnswer: phase == .answer,
+                    onExit: { showsExitConfirmation = true }
+                ) {
+                    SelfReviewActionBar(
+                        phase: phase,
+                        onRevealAnswer: revealAnswer,
+                        onForgotten: { evaluate(as: .forgotten) },
+                        onRemembered: { evaluate(as: .remembered) }
                     )
-                )
+                }
+                .id(item.id)
             }
         }
-        .frame(minWidth: 760, minHeight: 560)
-        .confirmationDialog("退出本次复习？", isPresented: $showsExitConfirmation) {
+        .frame(minWidth: StudyLayout.minimumWidth, minHeight: StudyLayout.minimumHeight)
+        .focusable(interactions: .edit)
+        .focused($isReviewFocused)
+        .defaultFocus($isReviewFocused, true)
+        .confirmationDialog("退出本次自主复习？", isPresented: $showsExitConfirmation) {
             Button("继续复习", role: .cancel) {}
             Button("退出", role: .destructive, action: onExit)
         } message: {
-            Text("未完成的部分不会保留；已经作出的评价会保留。")
-        }
-        .alert("无法保存复习记录", isPresented: errorBinding) {
-            Button("好") {
-                persistenceError = nil
-            }
-        } message: {
-            Text(persistenceError ?? "")
+            Text("本轮进度不会保留；已经完成卡片的上次复习日期会保留。")
         }
         .onKeyPress(.space) {
             guard phase == .question, !session.isComplete else {
@@ -133,100 +192,277 @@ struct ReviewFlowView: View {
         }
     }
 
-    private var errorBinding: Binding<Bool> {
-        Binding(
-            get: { persistenceError != nil },
-            set: { isPresented in
-                if !isPresented {
-                    persistenceError = nil
-                }
-            }
-        )
-    }
-
     private func revealAnswer() {
         guard phase == .question else {
             return
         }
-        withAnimation(contentAnimation) {
-            phase = .answer
-        }
+        phase = .answer
     }
 
-    private func evaluate(as result: ReviewResult) {
-        var evaluation: ReviewEvaluation?
-        withAnimation(contentAnimation) {
-            switch result {
-            case .remembered:
-                evaluation = session.markRemembered()
-            case .forgotten:
-                evaluation = session.markForgotten()
-            }
-            phase = .question
-        }
-
-        guard let evaluation else {
-            return
-        }
-
-        switch evaluation {
-        case let .remembered(cardID, _), let .forgottenAndScheduledForRetry(cardID), let .stillLearning(cardID):
-            record(result, for: cardID)
-        }
-    }
-
-    private var contentAnimation: Animation? {
-        accessibilityReduceMotion ? nil : .easeOut(duration: 0.2)
-    }
-
-    private func record(_ result: ReviewResult, for cardID: UUID) {
-        guard let card = persistedCards.first(where: { $0.id == cardID }) else {
-            persistenceError = "找不到需要写入复习记录的卡片。"
-            return
-        }
-
-        card.reviewCount += 1
-        switch result {
+    private func evaluate(as choice: SelfReviewChoice) {
+        let completedCardID: UUID?
+        switch choice {
         case .remembered:
-            card.rememberedCount += 1
+            completedCardID = session.markRemembered()
         case .forgotten:
-            card.forgottenCount += 1
+            completedCardID = session.markForgotten()
         }
-        card.lastReviewedAt = .now
-        card.lastReviewResult = result
+        phase = .question
+
+        if let completedCardID {
+            _ = onCardCompleted(completedCardID)
+        }
+    }
+}
+
+private struct AutomaticMemoryFlowView: View {
+    @Environment(\.scenePhase) private var scenePhase
+
+    @State private var session: AutomaticMemorySession
+    @State private var isPaused = false
+    @State private var hasStarted = false
+    @State private var showsExitConfirmation = false
+    @State private var resumesAfterExitConfirmation = false
+    @State private var remainingDuration: Duration
+    @State private var countdownStartedAt: ContinuousClock.Instant?
+    @State private var visualDeadline: Date?
+    @State private var timerGeneration = 0
+    @FocusState private var isReviewFocused: Bool
+
+    let presentation: StudyPresentation
+    let onExit: () -> Void
+    let onCardCompleted: (UUID) -> Bool
+
+    init(
+        presentation: StudyPresentation,
+        onExit: @escaping () -> Void,
+        onCardCompleted: @escaping (UUID) -> Bool
+    ) {
+        self.presentation = presentation
+        self.onExit = onExit
+        self.onCardCompleted = onCardCompleted
+        _session = State(initialValue: AutomaticMemorySession(cards: presentation.cards))
+        _remainingDuration = State(
+            initialValue: .seconds(presentation.configuration.questionDuration)
+        )
+    }
+
+    var body: some View {
+        Group {
+            if session.isComplete {
+                StudyCompletionView(
+                    title: "自动记忆完成",
+                    cardCount: presentation.cards.count,
+                    onDone: onExit
+                )
+            } else if let card = session.currentCard {
+                StudyCardView(
+                    title: presentation.title,
+                    progressText: session.progressText,
+                    card: card,
+                    showsAnswer: session.phase == .answer,
+                    onExit: requestExit
+                ) {
+                    AutomaticMemoryActionBar(
+                        phase: session.phase,
+                        isPaused: isPaused,
+                        visualDeadline: visualDeadline,
+                        pausedRemainingSeconds: remainingDuration.timeInterval,
+                        totalDurationSeconds: phaseDuration.timeInterval,
+                        onTogglePause: togglePause,
+                        onAdvance: performPhaseAction
+                    )
+                }
+                .id(card.id)
+            }
+        }
+        .frame(minWidth: StudyLayout.minimumWidth, minHeight: StudyLayout.minimumHeight)
+        .focusable(interactions: .edit)
+        .focused($isReviewFocused)
+        .defaultFocus($isReviewFocused, true)
+        .confirmationDialog("退出本次自动记忆？", isPresented: $showsExitConfirmation) {
+            Button("继续记忆", role: .cancel) {}
+            Button("退出", role: .destructive) {
+                resumesAfterExitConfirmation = false
+                onExit()
+            }
+        } message: {
+            Text("当前位置不会保留；已经完成卡片的上次复习日期会保留。")
+        }
+        .onKeyPress(.escape) {
+            guard !session.isComplete else {
+                return .ignored
+            }
+            requestExit()
+            return .handled
+        }
+        .onAppear {
+            guard !hasStarted else {
+                return
+            }
+            hasStarted = true
+            scheduleCountdown()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase != .active {
+                pauseCountdown()
+            }
+        }
+        .onChange(of: showsExitConfirmation) { wasPresented, isPresented in
+            guard wasPresented, !isPresented, resumesAfterExitConfirmation else {
+                return
+            }
+            resumesAfterExitConfirmation = false
+            resumeCountdown()
+        }
+        .task(id: timerGeneration) {
+            await waitForCountdown()
+        }
+    }
+
+    private var phaseDuration: Duration {
+        switch session.phase {
+        case .question:
+            return .seconds(presentation.configuration.questionDuration)
+        case .answer:
+            return .seconds(presentation.configuration.answerDuration)
+        }
+    }
+
+    private func waitForCountdown() async {
+        guard hasStarted, !isPaused, !session.isComplete else {
+            return
+        }
+
+        let scheduledGeneration = timerGeneration
+        let scheduledCardID = session.currentCard?.id
+        let scheduledPhase = session.phase
+        let delay = remainingDuration
 
         do {
-            try modelContext.save()
+            try await ContinuousClock().sleep(for: delay)
         } catch {
-            persistenceError = error.localizedDescription
+            return
         }
+
+        guard scheduledGeneration == timerGeneration,
+              scheduledCardID == session.currentCard?.id,
+              scheduledPhase == session.phase,
+              !isPaused else {
+            return
+        }
+        performPhaseAction()
+    }
+
+    private func performPhaseAction() {
+        guard !session.isComplete else {
+            return
+        }
+
+        let wasPaused = isPaused
+        timerGeneration += 1
+        countdownStartedAt = nil
+        visualDeadline = nil
+
+        let completedCardID = session.advance()
+        var canContinue = true
+        if let completedCardID {
+            canContinue = onCardCompleted(completedCardID)
+        }
+
+        guard !session.isComplete else {
+            isPaused = true
+            remainingDuration = .zero
+            return
+        }
+
+        remainingDuration = phaseDuration
+        if wasPaused || !canContinue {
+            isPaused = true
+        } else {
+            isPaused = false
+            scheduleCountdown()
+        }
+    }
+
+    private func togglePause() {
+        if isPaused {
+            resumeCountdown()
+        } else {
+            pauseCountdown()
+        }
+    }
+
+    private func pauseCountdown() {
+        guard !isPaused, !session.isComplete else {
+            return
+        }
+
+        if let countdownStartedAt {
+            let elapsed = countdownStartedAt.duration(to: ContinuousClock().now)
+            remainingDuration = elapsed < remainingDuration ? remainingDuration - elapsed : .zero
+        }
+        isPaused = true
+        countdownStartedAt = nil
+        visualDeadline = nil
+        timerGeneration += 1
+    }
+
+    private func resumeCountdown() {
+        guard isPaused, !session.isComplete else {
+            return
+        }
+        isPaused = false
+        scheduleCountdown()
+    }
+
+    private func scheduleCountdown() {
+        guard !isPaused, !session.isComplete else {
+            return
+        }
+        countdownStartedAt = ContinuousClock().now
+        visualDeadline = Date().addingTimeInterval(remainingDuration.timeInterval)
+        timerGeneration += 1
+    }
+
+    private func requestExit() {
+        resumesAfterExitConfirmation = !isPaused
+        pauseCountdown()
+        showsExitConfirmation = true
     }
 }
 
-private enum ReviewPhase: Equatable {
-    case question
-    case answer
-}
-
-private struct ReviewCardView: View {
+private struct StudyCardView<Actions: View>: View {
     let title: String
     let progressText: String
     let card: ReviewCardSnapshot
-    let phase: ReviewPhase
+    let showsAnswer: Bool
     let onExit: () -> Void
-    let onRevealAnswer: () -> Void
-    let onForgotten: () -> Void
-    let onRemembered: () -> Void
+    @ViewBuilder let actions: Actions
+
+    init(
+        title: String,
+        progressText: String,
+        card: ReviewCardSnapshot,
+        showsAnswer: Bool,
+        onExit: @escaping () -> Void,
+        @ViewBuilder actions: () -> Actions
+    ) {
+        self.title = title
+        self.progressText = progressText
+        self.card = card
+        self.showsAnswer = showsAnswer
+        self.onExit = onExit
+        self.actions = actions()
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button("退出复习", systemImage: "xmark") {
-                    onExit()
-                }
-                .labelStyle(.titleAndIcon)
-                .buttonStyle(.borderless)
-                .accessibilityLabel("退出本次复习")
+                Button("退出学习", systemImage: "xmark", action: onExit)
+                    .labelStyle(.titleAndIcon)
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("退出本次学习")
 
                 Spacer()
 
@@ -237,11 +473,11 @@ private struct ReviewCardView: View {
                     Text(progressText)
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
-                        .accessibilityLabel("复习进度 \(progressText)")
+                        .accessibilityLabel("学习进度 \(progressText)")
                 }
             }
-            .padding(.horizontal, 28)
-            .padding(.top, 24)
+            .padding(.horizontal, StudyLayout.outerHorizontalPadding)
+            .padding(.top, StudyLayout.topPadding)
 
             Spacer(minLength: 36)
 
@@ -253,32 +489,26 @@ private struct ReviewCardView: View {
                         style: .question
                     )
 
-                    if phase == .answer {
+                    if showsAnswer {
                         Divider()
                         ReviewTextSection(
                             label: "答案",
                             content: card.answer,
                             style: .answer
                         )
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
                 .textSelection(.enabled)
                 .frame(maxWidth: 680, alignment: .leading)
-                .padding(.horizontal, 48)
+                .padding(.horizontal, StudyLayout.contentHorizontalPadding)
                 .padding(.vertical, 24)
             }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(phase == .question ? "问题" : "问题与答案")
+            .accessibilityLabel(showsAnswer ? "问题与答案" : "问题")
 
             Spacer(minLength: 24)
 
-            ReviewActionBar(
-                phase: phase,
-                onRevealAnswer: onRevealAnswer,
-                onForgotten: onForgotten,
-                onRemembered: onRemembered
-            )
+            actions
 
             Spacer(minLength: 34)
         }
@@ -321,8 +551,8 @@ private struct ReviewTextSection: View {
     }
 }
 
-private struct ReviewActionBar: View {
-    let phase: ReviewPhase
+private struct SelfReviewActionBar: View {
+    let phase: SelfReviewPhase
     let onRevealAnswer: () -> Void
     let onForgotten: () -> Void
     let onRemembered: () -> Void
@@ -347,7 +577,7 @@ private struct ReviewActionBar: View {
                         .buttonStyle(.bordered)
                         .controlSize(.large)
                         .frame(minWidth: 140)
-                        .accessibilityHint("记录为忘记并进入下一张；也可以按 1 或左方向键")
+                        .accessibilityHint("本轮稍后再显示一次；也可以按 1 或左方向键")
 
                     Button(action: onRemembered) {
                         Label("记住了，下一张", systemImage: "arrow.right")
@@ -355,7 +585,7 @@ private struct ReviewActionBar: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
-                    .accessibilityHint("记录为记得并进入下一张；也可以按 2 或右方向键")
+                    .accessibilityHint("进入下一张；也可以按 2 或右方向键")
                 }
 
                 Text("1 还没记住     2 下一张")
@@ -367,69 +597,175 @@ private struct ReviewActionBar: View {
     }
 }
 
-private struct ReviewResultView: View {
-    let session: ReviewSession
-    let onReviewStillLearning: () -> Void
+private struct AutomaticMemoryActionBar: View {
+    let phase: AutomaticMemoryPhase
+    let isPaused: Bool
+    let visualDeadline: Date?
+    let pausedRemainingSeconds: TimeInterval
+    let totalDurationSeconds: TimeInterval
+    let onTogglePause: () -> Void
+    let onAdvance: () -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
+            AutomaticMemoryCountdown(
+                phase: phase,
+                isPaused: isPaused,
+                visualDeadline: visualDeadline,
+                pausedRemainingSeconds: pausedRemainingSeconds,
+                totalDurationSeconds: totalDurationSeconds
+            )
+
+            HStack(spacing: 14) {
+                Button(isPaused ? "继续" : "暂停", systemImage: isPaused ? "play.fill" : "pause.fill", action: onTogglePause)
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .keyboardShortcut("p", modifiers: [])
+                    .accessibilityHint("也可以按 P 键")
+
+                Button(action: onAdvance) {
+                    Label(
+                        phase == .question ? "立即显示答案" : "立即下一张",
+                        systemImage: phase == .question ? "eye" : "arrow.right"
+                    )
+                    .frame(minWidth: 160)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.space, modifiers: [])
+                .accessibilityHint("也可以按空格键")
+            }
+
+            Text("Space 执行当前阶段     P 暂停或继续")
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+        }
+        .frame(minHeight: 112, alignment: .top)
+        .frame(maxWidth: 420)
+    }
+}
+
+private struct AutomaticMemoryCountdown: View {
+    let phase: AutomaticMemoryPhase
+    let isPaused: Bool
+    let visualDeadline: Date?
+    let pausedRemainingSeconds: TimeInterval
+    let totalDurationSeconds: TimeInterval
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { context in
+            let remainingSeconds = currentRemainingSeconds(at: context.date)
+            VStack(spacing: 6) {
+                ProgressView(
+                    value: max(0, totalDurationSeconds - remainingSeconds),
+                    total: totalDurationSeconds
+                )
+                .progressViewStyle(.linear)
+
+                Text(statusText(for: remainingSeconds))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel(statusText(for: remainingSeconds))
+            }
+        }
+    }
+
+    private func currentRemainingSeconds(at date: Date) -> TimeInterval {
+        if isPaused {
+            return max(0, pausedRemainingSeconds)
+        }
+        guard let visualDeadline else {
+            return 0
+        }
+        return max(0, visualDeadline.timeIntervalSince(date))
+    }
+
+    private func statusText(for remainingSeconds: TimeInterval) -> String {
+        let seconds = Int(ceil(remainingSeconds))
+        if isPaused {
+            return "已暂停 · 剩余 \(seconds) 秒"
+        }
+        switch phase {
+        case .question:
+            return "\(seconds) 秒后显示答案"
+        case .answer:
+            return "\(seconds) 秒后进入下一张"
+        }
+    }
+}
+
+private struct StudyCompletionView: View {
+    let title: String
+    let cardCount: Int
     let onDone: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(spacing: 28) {
             Spacer()
 
-            VStack(alignment: .leading, spacing: 28) {
-                Text("本轮完成")
-                    .font(.system(.largeTitle, design: .serif, weight: .medium))
+            Text(title)
+                .font(.system(.largeTitle, design: .serif, weight: .medium))
+            Text("共学习 \(cardCount) 张卡片")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
 
-                VStack(spacing: 14) {
-                    ReviewResultRow(title: "首次记得", count: session.rememberedOnFirstAttempt)
-                    ReviewResultRow(title: "再次出现后记得", count: session.rememberedAfterRetry)
-                    ReviewResultRow(title: "仍需学习", count: session.stillLearning)
-                }
-
-                Text("共复习 \(session.originalCardCount) 张卡片")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: 420, alignment: .leading)
-
-            Spacer().frame(height: 42)
-
-            HStack(spacing: 16) {
-                if session.stillLearning > 0 {
-                    Button("复习仍需学习的卡片") {
-                        onReviewStillLearning()
-                    }
-                    .buttonStyle(.bordered)
-                }
-
-                Button("完成") {
-                    onDone()
-                }
+            Button("完成", action: onDone)
                 .buttonStyle(.borderedProminent)
-            }
 
             Spacer()
         }
         .padding(48)
         .tint(.indigo)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("本轮复习结果")
+        .accessibilityLabel("\(title)，共学习 \(cardCount) 张卡片")
     }
 }
 
-private struct ReviewResultRow: View {
-    let title: String
-    let count: Int
+private enum StudyLayout {
+    static var minimumWidth: CGFloat? {
+#if os(macOS)
+        760
+#else
+        nil
+#endif
+    }
 
-    var body: some View {
-        HStack {
-            Text(title)
-                .foregroundStyle(.secondary)
-            Spacer()
-            Text(count, format: .number)
-                .font(.title3.monospacedDigit())
-                .foregroundStyle(.primary)
-        }
-        .accessibilityElement(children: .combine)
+    static var minimumHeight: CGFloat? {
+#if os(macOS)
+        560
+#else
+        nil
+#endif
+    }
+
+    static var outerHorizontalPadding: CGFloat {
+#if os(macOS)
+        28
+#else
+        20
+#endif
+    }
+
+    static var contentHorizontalPadding: CGFloat {
+#if os(macOS)
+        48
+#else
+        24
+#endif
+    }
+
+    static var topPadding: CGFloat {
+#if os(macOS)
+        24
+#else
+        16
+#endif
+    }
+}
+
+private extension Duration {
+    var timeInterval: TimeInterval {
+        let components = components
+        return Double(components.seconds) + Double(components.attoseconds) / 1_000_000_000_000_000_000
     }
 }

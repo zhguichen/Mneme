@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 
 final class ApplicationDelegate: NSObject, NSApplicationDelegate {
@@ -9,3 +10,4 @@ final class ApplicationDelegate: NSObject, NSApplicationDelegate {
         NSApplication.shared.activate(ignoringOtherApps: true)
     }
 }
+#endif

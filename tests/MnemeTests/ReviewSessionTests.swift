@@ -9,41 +9,77 @@ final class ReviewSessionTests: XCTestCase {
         var session = ReviewSession(cards: [first, second, third], shuffle: false)
 
         XCTAssertEqual(session.currentItem?.card.id, first.id)
-        XCTAssertEqual(session.markForgotten(), .forgottenAndScheduledForRetry(cardID: first.id))
+        XCTAssertEqual(session.markForgotten(), first.id)
         XCTAssertEqual(session.currentItem?.card.id, second.id)
 
-        XCTAssertEqual(session.markRemembered(), .remembered(cardID: second.id, wasRetry: false))
+        XCTAssertEqual(session.markRemembered(), second.id)
         XCTAssertEqual(session.currentItem?.card.id, third.id)
 
-        XCTAssertEqual(session.markRemembered(), .remembered(cardID: third.id, wasRetry: false))
+        XCTAssertEqual(session.markRemembered(), third.id)
         XCTAssertEqual(session.currentItem?.card.id, first.id)
         XCTAssertEqual(session.currentItem?.attempts, 1)
     }
 
-    func testSecondForgottenAttemptFinishesAsStillLearning() {
+    func testSecondForgottenAttemptFinishesWithoutPersistedResult() {
         let card = snapshot(question: "需要巩固")
         var session = ReviewSession(cards: [card], shuffle: false)
 
-        XCTAssertEqual(session.markForgotten(), .forgottenAndScheduledForRetry(cardID: card.id))
+        XCTAssertEqual(session.markForgotten(), card.id)
         XCTAssertFalse(session.isComplete)
 
-        XCTAssertEqual(session.markForgotten(), .stillLearning(cardID: card.id))
+        XCTAssertEqual(session.markForgotten(), card.id)
         XCTAssertTrue(session.isComplete)
-        XCTAssertEqual(session.stillLearning, 1)
-        XCTAssertEqual(session.stillLearningCardIDs, [card.id])
     }
 
-    func testRememberingOnRetryIsCountedSeparately() {
+    func testRememberingOnRetryFinishesTheSession() {
         let card = snapshot(question: "需要巩固")
         var session = ReviewSession(cards: [card], shuffle: false)
 
         _ = session.markForgotten()
-        XCTAssertEqual(session.markRemembered(), .remembered(cardID: card.id, wasRetry: true))
+        XCTAssertEqual(session.markRemembered(), card.id)
 
         XCTAssertTrue(session.isComplete)
-        XCTAssertEqual(session.rememberedOnFirstAttempt, 0)
-        XCTAssertEqual(session.rememberedAfterRetry, 1)
-        XCTAssertEqual(session.stillLearning, 0)
+    }
+
+    func testAutomaticMemoryAdvancesFromQuestionToAnswerThenNextCard() {
+        let first = snapshot(question: "第一张")
+        let second = snapshot(question: "第二张")
+        var session = AutomaticMemorySession(cards: [first, second])
+
+        XCTAssertEqual(session.phase, .question)
+        XCTAssertNil(session.advance())
+        XCTAssertEqual(session.phase, .answer)
+        XCTAssertEqual(session.currentCard?.id, first.id)
+
+        XCTAssertEqual(session.advance(), first.id)
+        XCTAssertEqual(session.phase, .question)
+        XCTAssertEqual(session.currentCard?.id, second.id)
+
+        XCTAssertNil(session.advance())
+        XCTAssertEqual(session.advance(), second.id)
+        XCTAssertTrue(session.isComplete)
+    }
+
+    func testStudyPreferencesPersistExplicitConfiguration() {
+        let suiteName = "MnemeTests.\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            XCTFail("无法创建测试用 UserDefaults。")
+            return
+        }
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let preferences = StudyPreferences(defaults: defaults)
+        XCTAssertEqual(preferences.load(), .defaultValue)
+
+        let configuration = StudyConfiguration(
+            mode: .automaticMemory,
+            order: .listOrder,
+            questionDuration: 17,
+            answerDuration: 23
+        )
+        preferences.save(configuration)
+
+        XCTAssertEqual(preferences.load(), configuration)
     }
 
     private func snapshot(question: String) -> ReviewCardSnapshot {

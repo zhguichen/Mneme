@@ -121,10 +121,18 @@ struct CardEditorView: View {
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: 720, alignment: .leading)
-            .padding(36)
+            .padding(editorPadding)
         }
         .defaultFocus($focusedField, .question)
         .tint(.indigo)
+    }
+
+    private var editorPadding: CGFloat {
+#if os(macOS)
+        36
+#else
+        20
+#endif
     }
 }
 
@@ -168,8 +176,16 @@ struct DeckEditorSheet: View {
             }
         }
         .padding(24)
-        .frame(width: 360)
+        .frame(width: editorWidth)
         .defaultFocus($isNameFocused, true)
+    }
+
+    private var editorWidth: CGFloat? {
+#if os(macOS)
+        360
+#else
+        nil
+#endif
     }
 
     private func save() {

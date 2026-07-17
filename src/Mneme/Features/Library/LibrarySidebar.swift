@@ -9,7 +9,7 @@ struct LibrarySidebar: View {
     let onRenameDeck: (Deck) -> Void
     let onDeleteDeck: (Deck) -> Void
     let onCreateCardInDeck: (Deck) -> Void
-    let onStartReview: (Deck) -> Void
+    let onStartStudy: (Deck) -> Void
     let onMoveDecks: (IndexSet, Int) -> Void
 
     init(
@@ -20,7 +20,7 @@ struct LibrarySidebar: View {
         onRenameDeck: @escaping (Deck) -> Void,
         onDeleteDeck: @escaping (Deck) -> Void,
         onCreateCardInDeck: @escaping (Deck) -> Void,
-        onStartReview: @escaping (Deck) -> Void,
+        onStartStudy: @escaping (Deck) -> Void,
         onMoveDecks: @escaping (IndexSet, Int) -> Void
     ) {
         self.selectedScope = selectedScope
@@ -31,7 +31,7 @@ struct LibrarySidebar: View {
         self.onRenameDeck = onRenameDeck
         self.onDeleteDeck = onDeleteDeck
         self.onCreateCardInDeck = onCreateCardInDeck
-        self.onStartReview = onStartReview
+        self.onStartStudy = onStartStudy
         self.onMoveDecks = onMoveDecks
     }
 
@@ -45,13 +45,6 @@ struct LibrarySidebar: View {
                     isSelected: selectedScope == .allCards,
                     action: { onSelectScope(.allCards) }
                 )
-                SidebarRow(
-                    title: "最近忘记",
-                    systemImage: "arrow.uturn.backward.circle",
-                    count: nil,
-                    isSelected: selectedScope == .recentlyForgotten,
-                    action: { onSelectScope(.recentlyForgotten) }
-                )
             }
 
             Section("卡组") {
@@ -61,7 +54,7 @@ struct LibrarySidebar: View {
                         isSelected: selectedScope == .deck(systemDeck.id),
                         onSelect: { onSelectScope(.deck(systemDeck.id)) },
                         onCreateCard: { onCreateCardInDeck(systemDeck) },
-                        onStartReview: { onStartReview(systemDeck) },
+                        onStartStudy: { onStartStudy(systemDeck) },
                         onRename: { onRenameDeck(systemDeck) },
                         onDelete: { onDeleteDeck(systemDeck) }
                     )
@@ -73,7 +66,7 @@ struct LibrarySidebar: View {
                         isSelected: selectedScope == .deck(deck.id),
                         onSelect: { onSelectScope(.deck(deck.id)) },
                         onCreateCard: { onCreateCardInDeck(deck) },
-                        onStartReview: { onStartReview(deck) },
+                        onStartStudy: { onStartStudy(deck) },
                         onRename: { onRenameDeck(deck) },
                         onDelete: { onDeleteDeck(deck) }
                     )
@@ -88,8 +81,23 @@ struct LibrarySidebar: View {
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .accessibilityLabel("新建卡组")
             }
+
+#if os(iOS)
+            Section("资料库文件") {
+                DataTransferToolbarButton(defaultDeckID: defaultDeckID)
+            }
+#endif
         }
         .listStyle(.sidebar)
+    }
+
+    private var defaultDeckID: UUID? {
+        switch selectedScope {
+        case let .deck(deckID):
+            deckID
+        case .allCards:
+            systemDeck?.id
+        }
     }
 }
 
@@ -131,7 +139,7 @@ private struct DeckSidebarRow: View {
     let isSelected: Bool
     let onSelect: () -> Void
     let onCreateCard: () -> Void
-    let onStartReview: () -> Void
+    let onStartStudy: () -> Void
     let onRename: () -> Void
     let onDelete: () -> Void
 
@@ -144,7 +152,7 @@ private struct DeckSidebarRow: View {
             action: onSelect
         )
         .contextMenu {
-            Button("开始复习", systemImage: "play.fill", action: onStartReview)
+            Button("开始学习", systemImage: "play.fill", action: onStartStudy)
                 .disabled(deck.cards.isEmpty)
             Button("新建卡片", systemImage: "plus", action: onCreateCard)
 
