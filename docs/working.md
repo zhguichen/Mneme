@@ -30,3 +30,5 @@
 后续验证中发现 macOS 不支持 iOS 的全屏弹层，已改为在同一窗口直接替换三栏资料库为复习界面；这保持了既定的全窗口专注体验。按键操作也已调整为 macOS 当前 API 签名。
 
 启动时发现 SwiftData 无法同时满足卡组 UUID 的数据库唯一约束、卡片必填归属与卡组卡片关系的 `.nullify` 删除规则。已移除卡组 UUID 的数据库唯一约束；UUID 仍在应用创建时生成，单卡组归属规则不变。
+
+验证结果：`swift test` 已实际执行并通过 6 项测试；`swift run Mneme` 已成功构建并启动应用。`xcodebuild` 仍被本机缺失的 `DVTDownloads.framework` 插件阻断，未对系统 Xcode 配置作修改。

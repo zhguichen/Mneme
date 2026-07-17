@@ -30,4 +30,4 @@ xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' 
 
 ## 当前状态
 
-已具备资料库与复习界面功能，以及复习队列规则测试。由于当前环境没有完整 Xcode，尚未执行最终的 macOS 构建与测试；完整环境下必须执行上面的两条命令。
+已具备资料库与复习界面功能，以及复习队列规则测试。`swift test` 已实际通过 6 项测试。项目式 `xcodebuild` 当前被本机 Xcode 缺失的插件阻断；修复本机 Xcode 后，仍应执行上面的两条命令。
