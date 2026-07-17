@@ -3,6 +3,7 @@ import SwiftUI
 
 @main
 struct MnemeApp: App {
+    @NSApplicationDelegateAdaptor(ApplicationDelegate.self) private var applicationDelegate
     private let modelContainer = MnemeModelContainer.make()
 
     var body: some Scene {

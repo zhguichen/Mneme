@@ -22,6 +22,12 @@
 		319A0030000000000000000D /* ReviewSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A0010000000000000000F /* ReviewSessionTests.swift */; };
 		319A0030000000000000000E /* MemoryCardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000010 /* MemoryCardTests.swift */; };
 		319A0030000000000000000F /* PersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000011 /* PersistenceTests.swift */; };
+		319A00300000000000000010 /* ApplicationDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000012 /* ApplicationDelegate.swift */; };
+		319A00300000000000000011 /* LibraryTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000013 /* LibraryTypes.swift */; };
+		319A00300000000000000012 /* LibrarySidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000014 /* LibrarySidebar.swift */; };
+		319A00300000000000000013 /* CardListColumn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000015 /* CardListColumn.swift */; };
+		319A00300000000000000014 /* CardDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000016 /* CardDetailView.swift */; };
+		319A00300000000000000015 /* CardEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000017 /* CardEditorView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -54,6 +60,12 @@
 		319A0010000000000000000F /* ReviewSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewSessionTests.swift; sourceTree = "<group>"; };
 		319A00100000000000000010 /* MemoryCardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryCardTests.swift; sourceTree = "<group>"; };
 		319A00100000000000000011 /* PersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceTests.swift; sourceTree = "<group>"; };
+		319A00100000000000000012 /* ApplicationDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplicationDelegate.swift; sourceTree = "<group>"; };
+		319A00100000000000000013 /* LibraryTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryTypes.swift; sourceTree = "<group>"; };
+		319A00100000000000000014 /* LibrarySidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibrarySidebar.swift; sourceTree = "<group>"; };
+		319A00100000000000000015 /* CardListColumn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardListColumn.swift; sourceTree = "<group>"; };
+		319A00100000000000000016 /* CardDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardDetailView.swift; sourceTree = "<group>"; };
+		319A00100000000000000017 /* CardEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardEditorView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -110,6 +122,7 @@
 			children = (
 				319A00100000000000000001 /* MnemeApp.swift */,
 				319A00100000000000000002 /* AppRootView.swift */,
+				319A00100000000000000012 /* ApplicationDelegate.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -204,6 +217,11 @@
 			isa = PBXGroup;
 			children = (
 				319A00100000000000000008 /* LibraryRootView.swift */,
+				319A00100000000000000013 /* LibraryTypes.swift */,
+				319A00100000000000000014 /* LibrarySidebar.swift */,
+				319A00100000000000000015 /* CardListColumn.swift */,
+				319A00100000000000000016 /* CardDetailView.swift */,
+				319A00100000000000000017 /* CardEditorView.swift */,
 			);
 			path = Library;
 			sourceTree = "<group>";
@@ -360,12 +378,18 @@
 			files = (
 				319A00300000000000000001 /* MnemeApp.swift in Sources */,
 				319A00300000000000000002 /* AppRootView.swift in Sources */,
+				319A00300000000000000010 /* ApplicationDelegate.swift in Sources */,
 				319A00300000000000000003 /* Deck.swift in Sources */,
 				319A00300000000000000004 /* MemoryCard.swift in Sources */,
 				319A00300000000000000005 /* ReviewResult.swift in Sources */,
 				319A00300000000000000006 /* ReviewSession.swift in Sources */,
 				319A00300000000000000007 /* MnemeModelContainer.swift in Sources */,
 				319A00300000000000000008 /* LibraryRootView.swift in Sources */,
+				319A00300000000000000011 /* LibraryTypes.swift in Sources */,
+				319A00300000000000000012 /* LibrarySidebar.swift in Sources */,
+				319A00300000000000000013 /* CardListColumn.swift in Sources */,
+				319A00300000000000000014 /* CardDetailView.swift in Sources */,
+				319A00300000000000000015 /* CardEditorView.swift in Sources */,
 				319A00300000000000000009 /* EmptyStateView.swift in Sources */,
 				319A0030000000000000000C /* ReviewFlowView.swift in Sources */,
 			);

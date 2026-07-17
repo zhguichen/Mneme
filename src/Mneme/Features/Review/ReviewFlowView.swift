@@ -16,6 +16,7 @@ struct ReviewPresentation: Identifiable {
 }
 
 struct ReviewFlowView: View {
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @Environment(\.modelContext) private var modelContext
     @Query private var persistedCards: [MemoryCard]
 
@@ -64,6 +65,13 @@ struct ReviewFlowView: View {
                     onRevealAnswer: revealAnswer,
                     onForgotten: { evaluate(as: .forgotten) },
                     onRemembered: { evaluate(as: .remembered) }
+                )
+                .id(item.id)
+                .transition(
+                    .asymmetric(
+                        insertion: .move(edge: .trailing).combined(with: .opacity),
+                        removal: .opacity
+                    )
                 )
             }
         }
@@ -137,18 +145,24 @@ struct ReviewFlowView: View {
     }
 
     private func revealAnswer() {
-        withAnimation(.easeInOut(duration: 0.18)) {
+        guard phase == .question else {
+            return
+        }
+        withAnimation(contentAnimation) {
             phase = .answer
         }
     }
 
     private func evaluate(as result: ReviewResult) {
-        let evaluation: ReviewEvaluation?
-        switch result {
-        case .remembered:
-            evaluation = session.markRemembered()
-        case .forgotten:
-            evaluation = session.markForgotten()
+        var evaluation: ReviewEvaluation?
+        withAnimation(contentAnimation) {
+            switch result {
+            case .remembered:
+                evaluation = session.markRemembered()
+            case .forgotten:
+                evaluation = session.markForgotten()
+            }
+            phase = .question
         }
 
         guard let evaluation else {
@@ -159,10 +173,10 @@ struct ReviewFlowView: View {
         case let .remembered(cardID, _), let .forgottenAndScheduledForRetry(cardID), let .stillLearning(cardID):
             record(result, for: cardID)
         }
+    }
 
-        withAnimation(.easeInOut(duration: 0.16)) {
-            phase = .question
-        }
+    private var contentAnimation: Animation? {
+        accessibilityReduceMotion ? nil : .easeOut(duration: 0.2)
     }
 
     private func record(_ result: ReviewResult, for cardID: UUID) {
@@ -232,20 +246,21 @@ private struct ReviewCardView: View {
             Spacer(minLength: 36)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 32) {
-                    Text(card.question)
-                        .font(.system(.title, design: .serif, weight: .medium))
-                        .foregroundStyle(.primary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 36) {
+                    ReviewTextSection(
+                        label: "问题",
+                        content: card.question,
+                        style: .question
+                    )
 
                     if phase == .answer {
                         Divider()
-                        Text(card.answer)
-                            .font(.system(.title3, design: .serif))
-                            .foregroundStyle(.secondary)
-                            .lineSpacing(5)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .transition(.opacity)
+                        ReviewTextSection(
+                            label: "答案",
+                            content: card.answer,
+                            style: .answer
+                        )
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
                 .textSelection(.enabled)
@@ -258,9 +273,66 @@ private struct ReviewCardView: View {
 
             Spacer(minLength: 24)
 
+            ReviewActionBar(
+                phase: phase,
+                onRevealAnswer: onRevealAnswer,
+                onForgotten: onForgotten,
+                onRemembered: onRemembered
+            )
+
+            Spacer(minLength: 34)
+        }
+        .tint(.indigo)
+    }
+}
+
+private enum ReviewTextStyle: Equatable {
+    case question
+    case answer
+}
+
+private struct ReviewTextSection: View {
+    let label: String
+    let content: String
+    let style: ReviewTextStyle
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(label)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(style == .question ? Color.secondary : Color.indigo)
+
+            Text(content)
+                .font(font)
+                .foregroundStyle(style == .question ? Color.primary : Color.secondary)
+                .lineSpacing(style == .question ? 3 : 5)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var font: Font {
+        switch style {
+        case .question:
+            return .system(.title, design: .serif, weight: .medium)
+        case .answer:
+            return .system(.title3, design: .serif)
+        }
+    }
+}
+
+private struct ReviewActionBar: View {
+    let phase: ReviewPhase
+    let onRevealAnswer: () -> Void
+    let onForgotten: () -> Void
+    let onRemembered: () -> Void
+
+    var body: some View {
+        VStack(spacing: 12) {
             if phase == .question {
-                Button("显示答案") {
-                    onRevealAnswer()
+                Button(action: onRevealAnswer) {
+                    Label("显示答案", systemImage: "eye")
+                        .frame(minWidth: 150)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
@@ -269,35 +341,29 @@ private struct ReviewCardView: View {
                 Text("Space 显示答案")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
-                    .padding(.top, 12)
             } else {
                 HStack(spacing: 16) {
-                    Button("忘记") {
-                        onForgotten()
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.large)
-                    .frame(minWidth: 136)
-                    .accessibilityHint("也可以按 1 或左方向键")
+                    Button("还没记住", action: onForgotten)
+                        .buttonStyle(.bordered)
+                        .controlSize(.large)
+                        .frame(minWidth: 140)
+                        .accessibilityHint("记录为忘记并进入下一张；也可以按 1 或左方向键")
 
-                    Button("记得") {
-                        onRemembered()
+                    Button(action: onRemembered) {
+                        Label("记住了，下一张", systemImage: "arrow.right")
+                            .frame(minWidth: 160)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
-                    .frame(minWidth: 136)
-                    .accessibilityHint("也可以按 2 或右方向键")
+                    .accessibilityHint("记录为记得并进入下一张；也可以按 2 或右方向键")
                 }
 
-                Text("1 忘记     2 记得")
+                Text("1 还没记住     2 下一张")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
-                    .padding(.top, 12)
             }
-
-            Spacer(minLength: 34)
         }
-        .tint(.indigo)
+        .frame(minHeight: 74, alignment: .top)
     }
 }
 
