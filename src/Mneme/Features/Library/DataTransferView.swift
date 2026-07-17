@@ -212,7 +212,6 @@ struct DataTransferView: View {
 
     private static let cardBatchJSONExample = """
     {
-      "formatVersion": 1,
       "cards": [
         {"question": "问题", "answer": "答案"}
       ]

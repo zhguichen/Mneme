@@ -4,11 +4,10 @@ import XCTest
 
 @MainActor
 final class CardBatchImportTests: XCTestCase {
-    func testDecodingAcceptsVersionedQuestionAnswerJSON() throws {
+    func testDecodingAcceptsQuestionAnswerJSONWithoutFormatVersion() throws {
         let data = Data(
             """
             {
-              "formatVersion": 1,
               "cards": [
                 {"question": "问题一", "answer": "答案一"},
                 {"question": "问题二", "answer": "答案二"}
@@ -19,7 +18,6 @@ final class CardBatchImportTests: XCTestCase {
 
         let batch = try CardBatchImport.decoded(from: data)
 
-        XCTAssertEqual(batch.formatVersion, 1)
         XCTAssertEqual(batch.cards.count, 2)
         XCTAssertEqual(batch.cards[0].question, "问题一")
         XCTAssertEqual(batch.cards[1].answer, "答案二")
@@ -29,7 +27,6 @@ final class CardBatchImportTests: XCTestCase {
         let data = Data(
             """
             {
-              "formatVersion": 1,
               "cards": [
                 {"question": "有效问题", "answer": "有效答案"},
                 {"question": "  ", "answer": "答案"}
@@ -43,12 +40,11 @@ final class CardBatchImportTests: XCTestCase {
         }
     }
 
-    func testDecodingRejectsUnsupportedVersion() throws {
+    func testDecodingRejectsMissingCards() throws {
         let data = Data(
             """
             {
-              "formatVersion": 2,
-              "cards": [
+              "items": [
                 {"question": "问题", "answer": "答案"}
               ]
             }
@@ -56,7 +52,7 @@ final class CardBatchImportTests: XCTestCase {
         )
 
         XCTAssertThrowsError(try CardBatchImport.decoded(from: data)) { error in
-            XCTAssertEqual(error as? CardBatchImportError, .unsupportedVersion(2))
+            XCTAssertEqual(error as? CardBatchImportError, .invalidFile)
         }
     }
 
@@ -64,7 +60,6 @@ final class CardBatchImportTests: XCTestCase {
         let data = Data(
             """
             {
-              "formatVersion": 1,
               "cards": []
             }
             """.utf8
@@ -79,7 +74,6 @@ final class CardBatchImportTests: XCTestCase {
         let data = Data(
             """
             {
-              "formatVersion": 1,
               "cards": [
                 {"question": "问题", "answer": "\\n"}
               ]
@@ -107,7 +101,6 @@ final class CardBatchImportTests: XCTestCase {
         let data = Data(
             """
             {
-              "formatVersion": 1,
               "cards": [
                 {"question": "问题一", "answer": "答案一"},
                 {"question": "问题二", "answer": "答案二"}

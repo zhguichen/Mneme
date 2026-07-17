@@ -2,9 +2,6 @@ import Foundation
 import SwiftData
 
 struct CardBatchImport: Decodable, Sendable {
-    static let currentFormatVersion = 1
-
-    let formatVersion: Int
     let cards: [CardRecord]
 
     static func decoded(from data: Data) throws -> CardBatchImport {
@@ -19,9 +16,6 @@ struct CardBatchImport: Decodable, Sendable {
     }
 
     func validate() throws {
-        guard formatVersion == Self.currentFormatVersion else {
-            throw CardBatchImportError.unsupportedVersion(formatVersion)
-        }
         guard !cards.isEmpty else {
             throw CardBatchImportError.emptyBatch
         }
@@ -52,7 +46,6 @@ extension CardBatchImport {
 
 enum CardBatchImportError: LocalizedError, Equatable {
     case invalidFile
-    case unsupportedVersion(Int)
     case emptyBatch
     case emptyQuestion(Int)
     case emptyAnswer(Int)
@@ -61,8 +54,6 @@ enum CardBatchImportError: LocalizedError, Equatable {
         switch self {
         case .invalidFile:
             return "所选文件不是有效的 Mneme 问答 JSON。"
-        case let .unsupportedVersion(version):
-            return "这个文件使用不受支持的问答格式版本（\(version)）。"
         case .emptyBatch:
             return "文件中没有可导入的卡片。"
         case let .emptyQuestion(position):

@@ -103,12 +103,12 @@
 ## 2026-07-17：增加问答 JSON 批量导入
 
 - 在资料库文件面板中增加独立的“批量导入卡片”入口，与用于整库迁移的 `.mneme` 导入明确分开。
-- 定义版本化问答 JSON：顶层包含 `formatVersion` 和 `cards`，每张卡片只接受非空的 `question` 与 `answer`；没有增加其他输入格式或回退解析路径。
+- 定义问答 JSON：顶层包含 `cards`，每张卡片只接受非空的 `question` 与 `answer`；没有增加其他输入格式或回退解析路径。
 - 文件读取后先完整校验并预览全部问答，再选择单一目标卡组并显式导入；任一记录无效时不会写入部分内容。
 - 导入的每条问答都会生成新的卡片标识和当前时间，保留相同问答为不同卡片，上次复习时间为空。
 - 交互继续使用原生表单、文件选择器、按钮和 SF Symbols；预览使用稳定标识，并为读取和保存提供明确状态。
 
-验证结果：`swift test` 与 Xcode 工程测试均通过 17 项测试，其中新增 6 项问答 JSON 解码、版本与空内容校验、批量写入测试；macOS 工程构建与 iOS 模拟器通用目标构建均通过。
+验证结果：`swift test` 与 Xcode 工程测试均通过 17 项测试，其中新增 6 项问答 JSON 解码、空内容校验、批量写入测试；macOS 工程构建与 iOS 模拟器通用目标构建均通过。
 
 ## 2026-07-17：接入应用图标
 
@@ -117,3 +117,11 @@
 - Xcode 工程 Debug 与 Release 配置均指定 `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon`。
 
 验证结果：`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' build` 通过；生成的应用包包含 `AppIcon.icns`，Info.plist 中的图标名为 `AppIcon`。
+
+## 2026-07-17：简化问答 JSON 批量导入格式
+
+- 问答 JSON 批量导入不再要求 `formatVersion` 字段；顶层只要求 `cards`。
+- 删除批量导入的版本校验错误，界面示例和测试用例同步改为无版本字段格式。
+- `.mneme` 资料库档案仍保持版本化 JSON；本次只影响问答批量录入文件。
+
+验证结果：`swift test` 通过 17 项测试；`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' build` 通过；`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' test` 通过 17 项测试。
