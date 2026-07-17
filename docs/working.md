@@ -1,5 +1,13 @@
 # 工作记录
 
+## 2026-07-17：增加卡片列表排序
+
+- 卡片列表标题栏增加排序菜单，可在“修改时间”和“名称”之间切换浏览顺序。
+- SwiftData 查询根据当前排序重建排序描述符；搜索和卡组过滤规则保持不变。
+- “当前列表顺序”的学习入口沿用同一排序规则，避免浏览顺序与学习顺序不一致。
+
+验证结果：`swift test` 通过 19 项测试；`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' build` 通过；`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' test` 通过 19 项测试。
+
 ## 2026-07-17：创建工程骨架
 
 - 建立 L2 文档集、`src/`、`tests/`、`scripts/` 与原生 macOS Xcode 工程。
@@ -125,3 +133,10 @@
 - `.mneme` 资料库档案仍保持版本化 JSON；本次只影响问答批量录入文件。
 
 验证结果：`swift test` 通过 17 项测试；`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' build` 通过；`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' test` 通过 17 项测试。
+
+## 2026-07-17：移除自动记忆进度线
+
+- 自动记忆操作区不再显示随时间增长的线性进度条，只保留简洁的剩余时间文字、暂停／继续和立即执行按钮。
+- 移除倒计时组件中不再需要的总时长参数；自动揭示答案、进入下一张、暂停和快捷键行为不变。没有新增回退逻辑。
+
+验证结果：`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' build` 通过；`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' test` 通过，共 19 项测试。

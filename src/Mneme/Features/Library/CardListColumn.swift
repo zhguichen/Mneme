@@ -3,6 +3,7 @@ import SwiftUI
 
 struct CardListColumn: View {
     @Query private var cards: [MemoryCard]
+    @Binding private var sortOption: CardSortOption
 
     let scope: LibraryScope
     let title: String
@@ -19,6 +20,7 @@ struct CardListColumn: View {
         scope: LibraryScope,
         title: String,
         searchText: String,
+        sortOption: Binding<CardSortOption>,
         selectedCardID: UUID?,
         decks: [Deck],
         onSelectCard: @escaping (UUID) -> Void,
@@ -30,6 +32,7 @@ struct CardListColumn: View {
         self.scope = scope
         self.title = title
         self.searchText = searchText
+        _sortOption = sortOption
         self.selectedCardID = selectedCardID
         self.decks = decks
         self.onSelectCard = onSelectCard
@@ -38,7 +41,7 @@ struct CardListColumn: View {
         self.onMoveCard = onMoveCard
         self.onRequestDeleteCard = onRequestDeleteCard
 
-        let sort = [SortDescriptor(\MemoryCard.updatedAt, order: .reverse)]
+        let sort = sortOption.wrappedValue.descriptors
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         if !query.isEmpty {
             _cards = Query(
@@ -67,6 +70,7 @@ struct CardListColumn: View {
             CardListHeader(
                 title: searchText.isEmpty ? title : "搜索结果",
                 count: cards.count,
+                sortOption: $sortOption,
                 showsReviewAction: searchText.isEmpty && scope.canReview,
                 onCreateCard: onCreateCard,
                 onStartStudy: onStartStudy
@@ -101,6 +105,7 @@ struct CardListColumn: View {
 private struct CardListHeader: View {
     let title: String
     let count: Int
+    @Binding var sortOption: CardSortOption
     let showsReviewAction: Bool
     let onCreateCard: () -> Void
     let onStartStudy: () -> Void
@@ -116,6 +121,17 @@ private struct CardListHeader: View {
             }
 
             Spacer()
+
+            Picker(selection: $sortOption) {
+                ForEach(CardSortOption.allCases) { option in
+                    Text(option.title).tag(option)
+                }
+            } label: {
+                Label("排序", systemImage: "arrow.up.arrow.down")
+            }
+            .pickerStyle(.menu)
+            .controlSize(.small)
+            .accessibilityLabel("卡片排序方式")
 
             if showsReviewAction {
                 Button("开始学习", systemImage: "play.fill", action: onStartStudy)

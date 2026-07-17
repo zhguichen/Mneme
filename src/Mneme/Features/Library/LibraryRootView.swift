@@ -12,6 +12,7 @@ struct LibraryRootView: View {
     @State private var selectedScope: LibraryScope = .allCards
     @State private var selectedCardID: UUID?
     @State private var searchText = ""
+    @State private var cardSortOption: CardSortOption = .updatedAt
     @State private var editorMode: CardEditorMode = .none
     @State private var cardDraft = CardDraft()
     @State private var originalDraft: CardDraft?
@@ -164,6 +165,7 @@ struct LibraryRootView: View {
                 scope: selectedScope,
                 title: title(for: selectedScope),
                 searchText: searchText,
+                sortOption: $cardSortOption,
                 selectedCardID: selectedCardID,
                 decks: decks,
                 onSelectCard: { requestNavigation(.selectCard($0)) },
@@ -193,6 +195,7 @@ struct LibraryRootView: View {
                     scope: selectedScope,
                     title: title(for: selectedScope),
                     searchText: searchText,
+                    sortOption: $cardSortOption,
                     selectedCardID: nil,
                     decks: decks,
                     onSelectCard: { requestNavigation(.selectCard($0)) },
@@ -557,7 +560,7 @@ struct LibraryRootView: View {
             guard let deck = decks.first(where: { $0.id == deckID }) else {
                 return
             }
-            cards = allCards.filter { $0.deck.id == deckID }
+            cards = cardSortOption.sorted(allCards.filter { $0.deck.id == deckID })
             title = deck.name
         }
 

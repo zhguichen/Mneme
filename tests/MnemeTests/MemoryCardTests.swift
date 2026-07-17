@@ -22,4 +22,34 @@ final class MemoryCardTests: XCTestCase {
         XCTAssertEqual(card.placementUpdatedAt, movedAt)
         XCTAssertEqual(card.lastReviewedAt, Date(timeIntervalSinceReferenceDate: 456))
     }
+
+    func testCardSortOptionOrdersByUpdatedAtDescending() {
+        let deck = Deck(name: "默认")
+        let older = MemoryCard(
+            question: "B",
+            answer: "答案",
+            deck: deck,
+            now: Date(timeIntervalSinceReferenceDate: 1)
+        )
+        let newer = MemoryCard(
+            question: "A",
+            answer: "答案",
+            deck: deck,
+            now: Date(timeIntervalSinceReferenceDate: 2)
+        )
+
+        let sorted = CardSortOption.updatedAt.sorted([older, newer])
+
+        XCTAssertEqual(sorted.map(\.question), ["A", "B"])
+    }
+
+    func testCardSortOptionOrdersByNameAscending() {
+        let deck = Deck(name: "默认")
+        let first = MemoryCard(question: "Alpha", answer: "答案", deck: deck)
+        let second = MemoryCard(question: "Beta", answer: "答案", deck: deck)
+
+        let sorted = CardSortOption.name.sorted([second, first])
+
+        XCTAssertEqual(sorted.map(\.question), ["Alpha", "Beta"])
+    }
 }

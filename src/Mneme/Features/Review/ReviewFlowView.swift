@@ -268,7 +268,6 @@ private struct AutomaticMemoryFlowView: View {
                         isPaused: isPaused,
                         visualDeadline: visualDeadline,
                         pausedRemainingSeconds: remainingDuration.timeInterval,
-                        totalDurationSeconds: phaseDuration.timeInterval,
                         onTogglePause: togglePause,
                         onAdvance: performPhaseAction
                     )
@@ -602,7 +601,6 @@ private struct AutomaticMemoryActionBar: View {
     let isPaused: Bool
     let visualDeadline: Date?
     let pausedRemainingSeconds: TimeInterval
-    let totalDurationSeconds: TimeInterval
     let onTogglePause: () -> Void
     let onAdvance: () -> Void
 
@@ -612,8 +610,7 @@ private struct AutomaticMemoryActionBar: View {
                 phase: phase,
                 isPaused: isPaused,
                 visualDeadline: visualDeadline,
-                pausedRemainingSeconds: pausedRemainingSeconds,
-                totalDurationSeconds: totalDurationSeconds
+                pausedRemainingSeconds: pausedRemainingSeconds
             )
 
             HStack(spacing: 14) {
@@ -650,23 +647,14 @@ private struct AutomaticMemoryCountdown: View {
     let isPaused: Bool
     let visualDeadline: Date?
     let pausedRemainingSeconds: TimeInterval
-    let totalDurationSeconds: TimeInterval
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { context in
             let remainingSeconds = currentRemainingSeconds(at: context.date)
-            VStack(spacing: 6) {
-                ProgressView(
-                    value: max(0, totalDurationSeconds - remainingSeconds),
-                    total: totalDurationSeconds
-                )
-                .progressViewStyle(.linear)
-
-                Text(statusText(for: remainingSeconds))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel(statusText(for: remainingSeconds))
-            }
+            Text(statusText(for: remainingSeconds))
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(statusText(for: remainingSeconds))
         }
     }
 
