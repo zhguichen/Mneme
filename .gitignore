@@ -1,0 +1,12 @@
+.DS_Store
+.build/
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+
+# 本机环境与密钥
+.env
+*.mobileprovision

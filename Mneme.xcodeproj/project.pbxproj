@@ -1,0 +1,539 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		319A00300000000000000001 /* MnemeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000001 /* MnemeApp.swift */; };
+		319A00300000000000000002 /* AppRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000002 /* AppRootView.swift */; };
+		319A00300000000000000003 /* Deck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000003 /* Deck.swift */; };
+		319A00300000000000000004 /* MemoryCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000004 /* MemoryCard.swift */; };
+		319A00300000000000000005 /* ReviewResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000005 /* ReviewResult.swift */; };
+		319A00300000000000000006 /* ReviewSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000006 /* ReviewSession.swift */; };
+		319A00300000000000000007 /* MnemeModelContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000007 /* MnemeModelContainer.swift */; };
+		319A00300000000000000008 /* LibraryRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000008 /* LibraryRootView.swift */; };
+		319A00300000000000000009 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000009 /* EmptyStateView.swift */; };
+		319A0030000000000000000A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 319A0010000000000000000B /* Assets.xcassets */; };
+		319A0030000000000000000B /* DeckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A0010000000000000000D /* DeckTests.swift */; };
+		319A0030000000000000000C /* ReviewFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A0010000000000000000E /* ReviewFlowView.swift */; };
+		319A0030000000000000000D /* ReviewSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A0010000000000000000F /* ReviewSessionTests.swift */; };
+		319A0030000000000000000E /* MemoryCardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000010 /* MemoryCardTests.swift */; };
+		319A0030000000000000000F /* PersistenceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000011 /* PersistenceTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		319A00910000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 319A00010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 319A00020000000000000001;
+			remoteInfo = Mneme;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		319A00080000000000000001 /* Mneme.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Mneme.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		319A00090000000000000001 /* MnemeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = MnemeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		319A00100000000000000001 /* MnemeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MnemeApp.swift; sourceTree = "<group>"; };
+		319A00100000000000000002 /* AppRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppRootView.swift; sourceTree = "<group>"; };
+		319A00100000000000000003 /* Deck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Deck.swift; sourceTree = "<group>"; };
+		319A00100000000000000004 /* MemoryCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryCard.swift; sourceTree = "<group>"; };
+		319A00100000000000000005 /* ReviewResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewResult.swift; sourceTree = "<group>"; };
+		319A00100000000000000006 /* ReviewSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewSession.swift; sourceTree = "<group>"; };
+		319A00100000000000000007 /* MnemeModelContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MnemeModelContainer.swift; sourceTree = "<group>"; };
+		319A00100000000000000008 /* LibraryRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryRootView.swift; sourceTree = "<group>"; };
+		319A00100000000000000009 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
+		319A0010000000000000000A /* Mneme.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Mneme.entitlements; sourceTree = "<group>"; };
+		319A0010000000000000000B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		319A0010000000000000000C /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		319A0010000000000000000D /* DeckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckTests.swift; sourceTree = "<group>"; };
+		319A0010000000000000000E /* ReviewFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewFlowView.swift; sourceTree = "<group>"; };
+		319A0010000000000000000F /* ReviewSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewSessionTests.swift; sourceTree = "<group>"; };
+		319A00100000000000000010 /* MemoryCardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryCardTests.swift; sourceTree = "<group>"; };
+		319A00100000000000000011 /* PersistenceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceTests.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		319A00710000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		319A00740000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		319A00040000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				319A00050000000000000001 /* src */,
+				319A00060000000000000001 /* tests */,
+				319A00070000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		319A00050000000000000001 /* src */ = {
+			isa = PBXGroup;
+			children = (
+				319A00050000000000000002 /* Mneme */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
+		319A00050000000000000002 /* Mneme */ = {
+			isa = PBXGroup;
+			children = (
+				319A00050000000000000003 /* App */,
+				319A00050000000000000004 /* Domain */,
+				319A00050000000000000005 /* Data */,
+				319A00050000000000000006 /* Features */,
+				319A00050000000000000007 /* Shared */,
+				319A00050000000000000008 /* Resources */,
+				319A00050000000000000009 /* Supporting */,
+			);
+			path = Mneme;
+			sourceTree = "<group>";
+		};
+		319A00050000000000000003 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				319A00100000000000000001 /* MnemeApp.swift */,
+				319A00100000000000000002 /* AppRootView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		319A00050000000000000004 /* Domain */ = {
+			isa = PBXGroup;
+			children = (
+				319A0005000000000000000A /* Models */,
+				319A0005000000000000000B /* Review */,
+			);
+			path = Domain;
+			sourceTree = "<group>";
+		};
+		319A00050000000000000005 /* Data */ = {
+			isa = PBXGroup;
+			children = (
+				319A0005000000000000000C /* Persistence */,
+				319A0005000000000000000D /* Repositories */,
+			);
+			path = Data;
+			sourceTree = "<group>";
+		};
+		319A00050000000000000006 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				319A0005000000000000000E /* Library */,
+				319A0005000000000000000F /* Review */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		319A00050000000000000007 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				319A00050000000000000010 /* Components */,
+				319A00050000000000000011 /* Extensions */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		319A00050000000000000008 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				319A0010000000000000000B /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		319A00050000000000000009 /* Supporting */ = {
+			isa = PBXGroup;
+			children = (
+				319A0010000000000000000A /* Mneme.entitlements */,
+			);
+			path = Supporting;
+			sourceTree = "<group>";
+		};
+		319A0005000000000000000A /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				319A00100000000000000003 /* Deck.swift */,
+				319A00100000000000000004 /* MemoryCard.swift */,
+				319A00100000000000000005 /* ReviewResult.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		319A0005000000000000000B /* Review */ = {
+			isa = PBXGroup;
+			children = (
+				319A00100000000000000006 /* ReviewSession.swift */,
+			);
+			path = Review;
+			sourceTree = "<group>";
+		};
+		319A0005000000000000000C /* Persistence */ = {
+			isa = PBXGroup;
+			children = (
+				319A00100000000000000007 /* MnemeModelContainer.swift */,
+			);
+			path = Persistence;
+			sourceTree = "<group>";
+		};
+		319A0005000000000000000D /* Repositories */ = {
+			isa = PBXGroup;
+			children = (
+				319A0010000000000000000C /* README.md */,
+			);
+			path = Repositories;
+			sourceTree = "<group>";
+		};
+		319A0005000000000000000E /* Library */ = {
+			isa = PBXGroup;
+			children = (
+				319A00100000000000000008 /* LibraryRootView.swift */,
+			);
+			path = Library;
+			sourceTree = "<group>";
+		};
+		319A0005000000000000000F /* Review */ = {
+			isa = PBXGroup;
+			children = (
+				319A0010000000000000000E /* ReviewFlowView.swift */,
+			);
+			path = Review;
+			sourceTree = "<group>";
+		};
+		319A00050000000000000010 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				319A00100000000000000009 /* EmptyStateView.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		319A00050000000000000011 /* Extensions */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Extensions;
+			sourceTree = "<group>";
+		};
+		319A00060000000000000001 /* tests */ = {
+			isa = PBXGroup;
+			children = (
+				319A00060000000000000002 /* MnemeTests */,
+			);
+			path = tests;
+			sourceTree = "<group>";
+		};
+		319A00060000000000000002 /* MnemeTests */ = {
+			isa = PBXGroup;
+			children = (
+				319A0010000000000000000D /* DeckTests.swift */,
+				319A0010000000000000000F /* ReviewSessionTests.swift */,
+				319A00100000000000000010 /* MemoryCardTests.swift */,
+				319A00100000000000000011 /* PersistenceTests.swift */,
+			);
+			path = MnemeTests;
+			sourceTree = "<group>";
+		};
+		319A00070000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				319A00080000000000000001 /* Mneme.app */,
+				319A00090000000000000001 /* MnemeTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		319A00020000000000000001 /* Mneme */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 319A00610000000000000001 /* Build configuration list for PBXNativeTarget "Mneme" */;
+			buildPhases = (
+				319A00700000000000000001 /* Sources */,
+				319A00710000000000000001 /* Frameworks */,
+				319A00720000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Mneme;
+			productName = Mneme;
+			productReference = 319A00080000000000000001 /* Mneme.app */;
+			productType = "com.apple.product-type.application";
+		};
+		319A00030000000000000001 /* MnemeTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 319A00620000000000000001 /* Build configuration list for PBXNativeTarget "MnemeTests" */;
+			buildPhases = (
+				319A00730000000000000001 /* Sources */,
+				319A00740000000000000001 /* Frameworks */,
+				319A00750000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				319A00900000000000000001 /* PBXTargetDependency */,
+			);
+			name = MnemeTests;
+			productName = MnemeTests;
+			productReference = 319A00090000000000000001 /* MnemeTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		319A00010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					319A00020000000000000001 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					319A00030000000000000001 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = 319A00020000000000000001;
+					};
+				};
+			};
+			buildConfigurationList = 319A00600000000000000001 /* Build configuration list for PBXProject "Mneme" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 319A00040000000000000001;
+			productRefGroup = 319A00070000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				319A00020000000000000001 /* Mneme */,
+				319A00030000000000000001 /* MnemeTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		319A00720000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				319A0030000000000000000A /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		319A00750000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		319A00700000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				319A00300000000000000001 /* MnemeApp.swift in Sources */,
+				319A00300000000000000002 /* AppRootView.swift in Sources */,
+				319A00300000000000000003 /* Deck.swift in Sources */,
+				319A00300000000000000004 /* MemoryCard.swift in Sources */,
+				319A00300000000000000005 /* ReviewResult.swift in Sources */,
+				319A00300000000000000006 /* ReviewSession.swift in Sources */,
+				319A00300000000000000007 /* MnemeModelContainer.swift in Sources */,
+				319A00300000000000000008 /* LibraryRootView.swift in Sources */,
+				319A00300000000000000009 /* EmptyStateView.swift in Sources */,
+				319A0030000000000000000C /* ReviewFlowView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		319A00730000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				319A0030000000000000000B /* DeckTests.swift in Sources */,
+				319A0030000000000000000D /* ReviewSessionTests.swift in Sources */,
+				319A0030000000000000000E /* MemoryCardTests.swift in Sources */,
+				319A0030000000000000000F /* PersistenceTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		319A00900000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 319A00020000000000000001 /* Mneme */;
+			targetProxy = 319A00910000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		319A00500000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		319A00510000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				COPY_PHASE_STRIP = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+		319A00520000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = src/Mneme/Supporting/Mneme.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jason.Mneme;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		319A00530000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = src/Mneme/Supporting/Mneme.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jason.Mneme;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		319A00540000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jason.MnemeTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mneme.app/Contents/MacOS/Mneme";
+			};
+			name = Debug;
+		};
+		319A00550000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jason.MnemeTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mneme.app/Contents/MacOS/Mneme";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		319A00600000000000000001 /* Build configuration list for PBXProject "Mneme" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				319A00500000000000000001 /* Debug */,
+				319A00510000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		319A00610000000000000001 /* Build configuration list for PBXNativeTarget "Mneme" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				319A00520000000000000001 /* Debug */,
+				319A00530000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		319A00620000000000000001 /* Build configuration list for PBXNativeTarget "MnemeTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				319A00540000000000000001 /* Debug */,
+				319A00550000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 319A00010000000000000001 /* Project object */;
+}
