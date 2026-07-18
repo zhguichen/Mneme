@@ -234,25 +234,6 @@
 			path = Repositories;
 			sourceTree = "<group>";
 		};
-		319A00050000000000000012 /* Preferences */ = {
-			isa = PBXGroup;
-			children = (
-				319A00100000000000000018 /* StudyPreferences.swift */,
-			);
-			path = Preferences;
-			sourceTree = "<group>";
-		};
-		319A00050000000000000013 /* Transfer */ = {
-			isa = PBXGroup;
-			children = (
-				319A00100000000000000020 /* CardBatchImport.swift */,
-				319A0010000000000000001A /* MnemeArchive.swift */,
-				319A0010000000000000001B /* MnemeArchiveDocument.swift */,
-				319A0010000000000000001C /* MnemeArchiveService.swift */,
-			);
-			path = Transfer;
-			sourceTree = "<group>";
-		};
 		319A0005000000000000000E /* Library */ = {
 			isa = PBXGroup;
 			children = (
@@ -290,6 +271,25 @@
 			children = (
 			);
 			path = Extensions;
+			sourceTree = "<group>";
+		};
+		319A00050000000000000012 /* Preferences */ = {
+			isa = PBXGroup;
+			children = (
+				319A00100000000000000018 /* StudyPreferences.swift */,
+			);
+			path = Preferences;
+			sourceTree = "<group>";
+		};
+		319A00050000000000000013 /* Transfer */ = {
+			isa = PBXGroup;
+			children = (
+				319A00100000000000000020 /* CardBatchImport.swift */,
+				319A0010000000000000001A /* MnemeArchive.swift */,
+				319A0010000000000000001B /* MnemeArchiveDocument.swift */,
+				319A0010000000000000001C /* MnemeArchiveService.swift */,
+			);
+			path = Transfer;
 			sourceTree = "<group>";
 		};
 		319A00060000000000000001 /* tests */ = {
@@ -511,14 +511,15 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = TK649J5Q48;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = src/Mneme/Supporting/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -545,14 +546,15 @@
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = TK649J5Q48;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = src/Mneme/Supporting/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

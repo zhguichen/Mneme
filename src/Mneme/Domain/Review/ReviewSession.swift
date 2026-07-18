@@ -1,7 +1,6 @@
 import Foundation
 
-/// 一次复习启动时冻结的卡片内容。
-/// 复习期间即使原卡片被编辑，本次会话仍保持开始时的题面与答案。
+/// 一次学习启动时取得的卡片内容；学习界面显式保存编辑后会同步替换会话内同标识的快照。
 struct ReviewCardSnapshot: Identifiable, Hashable {
     let id: UUID
     let question: String
@@ -131,6 +130,16 @@ struct ReviewSession {
         return item.card.id
     }
 
+    mutating func updateCard(_ card: ReviewCardSnapshot) {
+        queue = queue.updating(card)
+        previousStates = previousStates.map { state in
+            ReviewSessionState(
+                queue: state.queue.updating(card),
+                firstPassReviewedCount: state.firstPassReviewedCount
+            )
+        }
+    }
+
     @discardableResult
     mutating func returnToPreviousCard() -> Bool {
         guard let state = previousStates.popLast() else {
@@ -171,7 +180,7 @@ enum AutomaticMemoryPhase: Equatable {
 }
 
 struct AutomaticMemorySession {
-    let cards: [ReviewCardSnapshot]
+    private(set) var cards: [ReviewCardSnapshot]
     private(set) var currentIndex = 0
     private(set) var phase: AutomaticMemoryPhase = .question
 
@@ -211,6 +220,12 @@ struct AutomaticMemorySession {
         }
     }
 
+    mutating func updateCard(_ card: ReviewCardSnapshot) {
+        cards = cards.map { existingCard in
+            existingCard.id == card.id ? card : existingCard
+        }
+    }
+
     @discardableResult
     mutating func returnToPreviousCard() -> Bool {
         guard currentIndex > 0 else {
@@ -228,5 +243,16 @@ struct ReviewItem: Identifiable, Hashable {
 
     var id: UUID {
         card.id
+    }
+}
+
+private extension [ReviewItem] {
+    func updating(_ card: ReviewCardSnapshot) -> [ReviewItem] {
+        map { item in
+            guard item.card.id == card.id else {
+                return item
+            }
+            return ReviewItem(card: card, attempts: item.attempts)
+        }
     }
 }

@@ -35,13 +35,15 @@ struct ReviewFlowView: View {
                 SelfReviewFlowView(
                     presentation: presentation,
                     onExit: onExit,
-                    onCardCompleted: recordCompletion
+                    onCardCompleted: recordCompletion,
+                    onCardEdited: saveCardEdit
                 )
             case .automaticMemory:
                 AutomaticMemoryFlowView(
                     presentation: presentation,
                     onExit: onExit,
-                    onCardCompleted: recordCompletion
+                    onCardCompleted: recordCompletion,
+                    onCardEdited: saveCardEdit
                 )
             }
         }
@@ -74,6 +76,42 @@ struct ReviewFlowView: View {
             return false
         }
     }
+
+    private func saveCardEdit(_ editedCard: ReviewCardSnapshot) throws {
+        guard let card = persistedCards.first(where: { $0.id == editedCard.id }) else {
+            throw ReviewPersistenceError.cardNotFound
+        }
+
+        let previousQuestion = card.question
+        let previousAnswer = card.answer
+        let previousUpdatedAt = card.updatedAt
+        guard previousQuestion != editedCard.question || previousAnswer != editedCard.answer else {
+            return
+        }
+        card.question = editedCard.question
+        card.answer = editedCard.answer
+        card.updatedAt = .now
+
+        do {
+            try modelContext.save()
+        } catch {
+            card.question = previousQuestion
+            card.answer = previousAnswer
+            card.updatedAt = previousUpdatedAt
+            throw error
+        }
+    }
+}
+
+private enum ReviewPersistenceError: LocalizedError {
+    case cardNotFound
+
+    var errorDescription: String? {
+        switch self {
+        case .cardNotFound:
+            return "找不到需要保存的卡片。"
+        }
+    }
 }
 
 private enum SelfReviewChoice {
@@ -90,20 +128,24 @@ private struct SelfReviewFlowView: View {
     @State private var session: ReviewSession
     @State private var phase: SelfReviewPhase = .question
     @State private var showsExitConfirmation = false
+    @State private var editingCard: ReviewCardSnapshot?
     @FocusState private var isReviewFocused: Bool
 
     let presentation: StudyPresentation
     let onExit: () -> Void
     let onCardCompleted: (UUID) -> Bool
+    let onCardEdited: (ReviewCardSnapshot) throws -> Void
 
     init(
         presentation: StudyPresentation,
         onExit: @escaping () -> Void,
-        onCardCompleted: @escaping (UUID) -> Bool
+        onCardCompleted: @escaping (UUID) -> Bool,
+        onCardEdited: @escaping (ReviewCardSnapshot) throws -> Void
     ) {
         self.presentation = presentation
         self.onExit = onExit
         self.onCardCompleted = onCardCompleted
+        self.onCardEdited = onCardEdited
         _session = State(
             initialValue: ReviewSession(
                 cards: presentation.cards,
@@ -128,6 +170,7 @@ private struct SelfReviewFlowView: View {
                     showsAnswer: phase == .answer,
                     canReturnToPreviousCard: session.canReturnToPreviousCard,
                     onPreviousCard: returnToPreviousCard,
+                    onEditCard: { editingCard = item.card },
                     onExit: { showsExitConfirmation = true }
                 ) {
                     SelfReviewActionBar(
@@ -149,6 +192,9 @@ private struct SelfReviewFlowView: View {
             Button("退出", role: .destructive, action: onExit)
         } message: {
             Text("本轮进度不会保留；已经完成卡片的上次复习日期会保留。")
+        }
+        .sheet(item: $editingCard) { card in
+            ReviewCardEditorSheet(card: card, onSave: saveEditedCard)
         }
         .onKeyPress(.space) {
             guard phase == .question, !session.isComplete else {
@@ -222,6 +268,11 @@ private struct SelfReviewFlowView: View {
         }
         phase = .question
     }
+
+    private func saveEditedCard(_ card: ReviewCardSnapshot) throws {
+        try onCardEdited(card)
+        session.updateCard(card)
+    }
 }
 
 private struct AutomaticMemoryFlowView: View {
@@ -231,6 +282,8 @@ private struct AutomaticMemoryFlowView: View {
     @State private var isPaused = false
     @State private var hasStarted = false
     @State private var showsExitConfirmation = false
+    @State private var editingCard: ReviewCardSnapshot?
+    @State private var resumesAfterEditing = false
     @State private var resumesAfterExitConfirmation = false
     @State private var remainingDuration: Duration
     @State private var countdownStartedAt: ContinuousClock.Instant?
@@ -241,15 +294,18 @@ private struct AutomaticMemoryFlowView: View {
     let presentation: StudyPresentation
     let onExit: () -> Void
     let onCardCompleted: (UUID) -> Bool
+    let onCardEdited: (ReviewCardSnapshot) throws -> Void
 
     init(
         presentation: StudyPresentation,
         onExit: @escaping () -> Void,
-        onCardCompleted: @escaping (UUID) -> Bool
+        onCardCompleted: @escaping (UUID) -> Bool,
+        onCardEdited: @escaping (ReviewCardSnapshot) throws -> Void
     ) {
         self.presentation = presentation
         self.onExit = onExit
         self.onCardCompleted = onCardCompleted
+        self.onCardEdited = onCardEdited
         _session = State(initialValue: AutomaticMemorySession(cards: presentation.cards))
         _remainingDuration = State(
             initialValue: .seconds(presentation.configuration.questionDuration)
@@ -272,6 +328,7 @@ private struct AutomaticMemoryFlowView: View {
                     showsAnswer: session.phase == .answer,
                     canReturnToPreviousCard: session.canReturnToPreviousCard,
                     onPreviousCard: returnToPreviousCard,
+                    onEditCard: { requestEdit(card) },
                     onExit: requestExit
                 ) {
                     AutomaticMemoryActionBar(
@@ -298,6 +355,9 @@ private struct AutomaticMemoryFlowView: View {
             }
         } message: {
             Text("当前位置不会保留；已经完成卡片的上次复习日期会保留。")
+        }
+        .sheet(item: $editingCard, onDismiss: finishEditing) { card in
+            ReviewCardEditorSheet(card: card, onSave: saveEditedCard)
         }
         .onKeyPress(.escape) {
             guard !session.isComplete else {
@@ -453,6 +513,25 @@ private struct AutomaticMemoryFlowView: View {
             scheduleCountdown()
         }
     }
+
+    private func requestEdit(_ card: ReviewCardSnapshot) {
+        resumesAfterEditing = !isPaused
+        pauseCountdown()
+        editingCard = card
+    }
+
+    private func saveEditedCard(_ card: ReviewCardSnapshot) throws {
+        try onCardEdited(card)
+        session.updateCard(card)
+    }
+
+    private func finishEditing() {
+        guard resumesAfterEditing else {
+            return
+        }
+        resumesAfterEditing = false
+        resumeCountdown()
+    }
 }
 
 private struct StudyCardView<Actions: View>: View {
@@ -462,6 +541,7 @@ private struct StudyCardView<Actions: View>: View {
     let showsAnswer: Bool
     let canReturnToPreviousCard: Bool
     let onPreviousCard: () -> Void
+    let onEditCard: () -> Void
     let onExit: () -> Void
     @ViewBuilder let actions: Actions
 
@@ -472,6 +552,7 @@ private struct StudyCardView<Actions: View>: View {
         showsAnswer: Bool,
         canReturnToPreviousCard: Bool,
         onPreviousCard: @escaping () -> Void,
+        onEditCard: @escaping () -> Void,
         onExit: @escaping () -> Void,
         @ViewBuilder actions: () -> Actions
     ) {
@@ -481,6 +562,7 @@ private struct StudyCardView<Actions: View>: View {
         self.showsAnswer = showsAnswer
         self.canReturnToPreviousCard = canReturnToPreviousCard
         self.onPreviousCard = onPreviousCard
+        self.onEditCard = onEditCard
         self.onExit = onExit
         self.actions = actions()
     }
@@ -494,6 +576,12 @@ private struct StudyCardView<Actions: View>: View {
                     .disabled(!canReturnToPreviousCard)
                     .accessibilityLabel("返回上一卡片")
                     .studyPreviousKeyboardShortcut()
+
+                Button("编辑卡片", systemImage: "pencil", action: onEditCard)
+                    .studyControlLabelStyle()
+                    .buttonStyle(.borderless)
+                    .keyboardShortcut("e", modifiers: .command)
+                    .accessibilityLabel("编辑当前卡片")
 
                 Button("退出学习", systemImage: "xmark", action: onExit)
                     .studyControlLabelStyle()
@@ -550,6 +638,125 @@ private struct StudyCardView<Actions: View>: View {
         }
         .tint(.indigo)
     }
+}
+
+private struct ReviewCardEditorSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var question: String
+    @State private var answer: String
+    @State private var saveError = ""
+    @State private var showsSaveError = false
+    @FocusState private var focusedField: ReviewEditorField?
+
+    let card: ReviewCardSnapshot
+    let onSave: (ReviewCardSnapshot) throws -> Void
+
+    init(
+        card: ReviewCardSnapshot,
+        onSave: @escaping (ReviewCardSnapshot) throws -> Void
+    ) {
+        self.card = card
+        self.onSave = onSave
+        _question = State(initialValue: card.question)
+        _answer = State(initialValue: card.answer)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("问题") {
+                    TextField("输入你想记住的问题", text: $question, axis: .vertical)
+                        .lineLimit(2...6)
+                        .focused($focusedField, equals: .question)
+                }
+
+                Section("答案") {
+                    TextEditor(text: $answer)
+                        .frame(minHeight: 180)
+                        .focused($focusedField, equals: .answer)
+                }
+
+                Text("问题和答案均为必填项；修改只会在点击保存后写入资料库。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .formStyle(.grouped)
+            .navigationTitle("编辑卡片")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") {
+                        dismiss()
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存", action: save)
+                        .keyboardShortcut(.return, modifiers: .command)
+                        .disabled(!isValid)
+                }
+            }
+        }
+        .frame(minWidth: editorMinimumWidth, minHeight: editorMinimumHeight)
+        .defaultFocus($focusedField, .question)
+        .alert("无法保存卡片", isPresented: $showsSaveError) {
+            Button("好") {
+                saveError = ""
+            }
+        } message: {
+            Text(saveError)
+        }
+    }
+
+    private var normalizedQuestion: String {
+        question.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var normalizedAnswer: String {
+        answer.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var isValid: Bool {
+        !normalizedQuestion.isEmpty && !normalizedAnswer.isEmpty
+    }
+
+    private var editorMinimumWidth: CGFloat? {
+#if os(macOS)
+        520
+#else
+        nil
+#endif
+    }
+
+    private var editorMinimumHeight: CGFloat? {
+#if os(macOS)
+        420
+#else
+        nil
+#endif
+    }
+
+    private func save() {
+        guard isValid else {
+            return
+        }
+
+        let editedCard = ReviewCardSnapshot(
+            cardID: card.id,
+            question: normalizedQuestion,
+            answer: normalizedAnswer
+        )
+        do {
+            try onSave(editedCard)
+            dismiss()
+        } catch {
+            saveError = error.localizedDescription
+            showsSaveError = true
+        }
+    }
+}
+
+private enum ReviewEditorField {
+    case question
+    case answer
 }
 
 private enum ReviewTextStyle: Equatable {

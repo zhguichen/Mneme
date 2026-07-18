@@ -4,6 +4,8 @@ import SwiftUI
 struct CardListColumn: View {
     @Query private var cards: [MemoryCard]
     @Binding private var sortOption: CardSortOption
+    @State private var isSelectionMode = false
+    @State private var selectedCardIDs: Set<UUID> = []
 
     let scope: LibraryScope
     let title: String
@@ -14,7 +16,9 @@ struct CardListColumn: View {
     let onCreateCard: () -> Void
     let onStartStudy: () -> Void
     let onMoveCard: (UUID, UUID) -> Void
+    let onMoveCards: ([UUID], UUID) -> Void
     let onRequestDeleteCard: (UUID) -> Void
+    let onRequestDeleteCards: ([UUID]) -> Void
 
     init(
         scope: LibraryScope,
@@ -27,7 +31,9 @@ struct CardListColumn: View {
         onCreateCard: @escaping () -> Void,
         onStartStudy: @escaping () -> Void,
         onMoveCard: @escaping (UUID, UUID) -> Void,
-        onRequestDeleteCard: @escaping (UUID) -> Void
+        onMoveCards: @escaping ([UUID], UUID) -> Void,
+        onRequestDeleteCard: @escaping (UUID) -> Void,
+        onRequestDeleteCards: @escaping ([UUID]) -> Void
     ) {
         self.scope = scope
         self.title = title
@@ -39,7 +45,9 @@ struct CardListColumn: View {
         self.onCreateCard = onCreateCard
         self.onStartStudy = onStartStudy
         self.onMoveCard = onMoveCard
+        self.onMoveCards = onMoveCards
         self.onRequestDeleteCard = onRequestDeleteCard
+        self.onRequestDeleteCards = onRequestDeleteCards
 
         let sort = sortOption.wrappedValue.descriptors
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -73,7 +81,10 @@ struct CardListColumn: View {
                 sortOption: $sortOption,
                 showsReviewAction: searchText.isEmpty && scope.canReview,
                 onCreateCard: onCreateCard,
-                onStartStudy: onStartStudy
+                onStartStudy: onStartStudy,
+                isSelectionMode: $isSelectionMode,
+                canSelect: !cards.isEmpty,
+                onCancelSelection: clearSelection
             )
 
             if cards.isEmpty {
@@ -83,14 +94,29 @@ struct CardListColumn: View {
                     onCreateCard: onCreateCard
                 )
             } else {
+                if isSelectionMode {
+                    BatchSelectionBar(
+                        selectedCount: selectedCardIDs.count,
+                        visibleCount: cards.count,
+                        decks: decks,
+                        selectedDeckID: selectedSingleDeckID,
+                        onSelectAll: selectAllVisibleCards,
+                        onClearSelection: clearSelectedCards,
+                        onMove: moveSelectedCards,
+                        onDelete: requestSelectedCardDeletion
+                    )
+                }
+
                 List {
                     ForEach(cards, id: \.id) { card in
                         CardListRow(
                             card: card,
                             isSelected: selectedCardID == card.id,
+                            isSelectionMode: isSelectionMode,
+                            isMarkedForBatch: selectedCardIDs.contains(card.id),
                             showsDeckName: !searchText.isEmpty || scope == .allCards,
                             decks: decks,
-                            onSelect: { onSelectCard(card.id) },
+                            onSelect: { handleCardSelection(card.id) },
                             onMove: { onMoveCard(card.id, $0) },
                             onDelete: { onRequestDeleteCard(card.id) }
                         )
@@ -99,6 +125,75 @@ struct CardListColumn: View {
                 .listStyle(.plain)
             }
         }
+        .onChange(of: cards.map(\.id)) { _, visibleCardIDs in
+            selectedCardIDs.formIntersection(Set(visibleCardIDs))
+            if visibleCardIDs.isEmpty {
+                isSelectionMode = false
+            }
+        }
+        .onChange(of: isSelectionMode) { _, isSelectionMode in
+            if !isSelectionMode {
+                selectedCardIDs.removeAll()
+            }
+        }
+    }
+
+    private var selectedSingleDeckID: UUID? {
+        let selectedDeckIDs = Set(cards.filter { selectedCardIDs.contains($0.id) }.map { $0.deck.id })
+        guard selectedDeckIDs.count == 1 else {
+            return nil
+        }
+        return selectedDeckIDs.first
+    }
+
+    private func handleCardSelection(_ cardID: UUID) {
+        if isSelectionMode {
+            toggleBatchSelection(for: cardID)
+        } else {
+            onSelectCard(cardID)
+        }
+    }
+
+    private func toggleBatchSelection(for cardID: UUID) {
+        if selectedCardIDs.contains(cardID) {
+            selectedCardIDs.remove(cardID)
+        } else {
+            selectedCardIDs.insert(cardID)
+        }
+    }
+
+    private func selectAllVisibleCards() {
+        selectedCardIDs = Set(cards.map(\.id))
+    }
+
+    private func clearSelection() {
+        clearSelectedCards()
+        isSelectionMode = false
+    }
+
+    private func clearSelectedCards() {
+        selectedCardIDs.removeAll()
+    }
+
+    private func orderedSelectedCardIDs() -> [UUID] {
+        cards.map(\.id).filter { selectedCardIDs.contains($0) }
+    }
+
+    private func moveSelectedCards(to deckID: UUID) {
+        let cardIDs = orderedSelectedCardIDs()
+        guard !cardIDs.isEmpty else {
+            return
+        }
+        onMoveCards(cardIDs, deckID)
+        clearSelection()
+    }
+
+    private func requestSelectedCardDeletion() {
+        let cardIDs = orderedSelectedCardIDs()
+        guard !cardIDs.isEmpty else {
+            return
+        }
+        onRequestDeleteCards(cardIDs)
     }
 }
 
@@ -109,6 +204,9 @@ private struct CardListHeader: View {
     let showsReviewAction: Bool
     let onCreateCard: () -> Void
     let onStartStudy: () -> Void
+    @Binding var isSelectionMode: Bool
+    let canSelect: Bool
+    let onCancelSelection: () -> Void
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -122,25 +220,32 @@ private struct CardListHeader: View {
 
             Spacer()
 
-            Picker(selection: $sortOption) {
-                ForEach(CardSortOption.allCases) { option in
-                    Text(option.title).tag(option)
-                }
-            } label: {
-                Label("排序", systemImage: "arrow.up.arrow.down")
-            }
-            .pickerStyle(.menu)
-            .controlSize(.small)
-            .accessibilityLabel("卡片排序方式")
+            sortControl
+                .controlSize(.small)
+                .accessibilityLabel("卡片排序方式")
 
             if showsReviewAction {
                 Button("开始学习", systemImage: "play.fill", action: onStartStudy)
+                    .cardListHeaderControlLabelStyle()
                     .buttonStyle(.borderedProminent)
                     .controlSize(.small)
                     .keyboardShortcut("r", modifiers: .command)
                     .disabled(count == 0)
                     .accessibilityLabel("设置并开始学习当前卡组")
             }
+
+            Button(isSelectionMode ? "完成选择" : "选择", systemImage: isSelectionMode ? "checkmark.circle" : "checklist") {
+                if isSelectionMode {
+                    onCancelSelection()
+                } else {
+                    isSelectionMode = true
+                }
+            }
+            .cardListHeaderControlLabelStyle()
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .disabled(!canSelect)
+            .accessibilityLabel(isSelectionMode ? "完成批量选择" : "批量选择卡片")
 
             Button("新建卡片", systemImage: "plus", action: onCreateCard)
                 .labelStyle(.iconOnly)
@@ -150,6 +255,99 @@ private struct CardListHeader: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 16)
         .background(.bar)
+    }
+
+    @ViewBuilder
+    private var sortControl: some View {
+#if os(macOS)
+        Picker(selection: $sortOption) {
+            ForEach(CardSortOption.allCases) { option in
+                Text(option.title).tag(option)
+            }
+        } label: {
+            Label("排序", systemImage: "arrow.up.arrow.down")
+        }
+        .pickerStyle(.menu)
+#else
+        Menu {
+            ForEach(CardSortOption.allCases) { option in
+                Button(option.title) {
+                    sortOption = option
+                }
+            }
+        } label: {
+            Label("排序", systemImage: "arrow.up.arrow.down")
+                .labelStyle(.iconOnly)
+        }
+#endif
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func cardListHeaderControlLabelStyle() -> some View {
+#if os(macOS)
+        labelStyle(.titleAndIcon)
+#else
+        labelStyle(.iconOnly)
+#endif
+    }
+}
+
+private struct BatchSelectionBar: View {
+    let selectedCount: Int
+    let visibleCount: Int
+    let decks: [Deck]
+    let selectedDeckID: UUID?
+    let onSelectAll: () -> Void
+    let onClearSelection: () -> Void
+    let onMove: (UUID) -> Void
+    let onDelete: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text("\(selectedCount) 张已选择")
+                .font(.callout.weight(.medium))
+                .foregroundStyle(.secondary)
+
+            Spacer()
+
+            Button("全选", systemImage: "checkmark.circle") {
+                onSelectAll()
+            }
+            .disabled(selectedCount == visibleCount)
+            .accessibilityLabel("选择当前列表中的全部卡片")
+
+            Button("清除", systemImage: "xmark.circle") {
+                onClearSelection()
+            }
+            .disabled(selectedCount == 0)
+            .accessibilityLabel("清除批量选择")
+
+            Menu {
+                ForEach(decks, id: \.id) { deck in
+                    Button(deck.name) {
+                        onMove(deck.id)
+                    }
+                    .disabled(selectedCount == 0 || selectedDeckID == deck.id)
+                }
+            } label: {
+                Label("移动到", systemImage: "folder")
+            }
+            .disabled(selectedCount == 0)
+            .accessibilityLabel("将已选择卡片移动到另一个卡组")
+
+            Button("删除", systemImage: "trash", role: .destructive) {
+                onDelete()
+            }
+            .disabled(selectedCount == 0)
+            .accessibilityLabel("删除已选择卡片")
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
+        .background(.regularMaterial)
     }
 }
 
@@ -202,6 +400,8 @@ private struct CardListRow: View {
 
     let card: MemoryCard
     let isSelected: Bool
+    let isSelectionMode: Bool
+    let isMarkedForBatch: Bool
     let showsDeckName: Bool
     let decks: [Deck]
     let onSelect: () -> Void
@@ -211,6 +411,13 @@ private struct CardListRow: View {
     var body: some View {
         Button(action: onSelect) {
             HStack(spacing: 14) {
+                if isSelectionMode {
+                    Image(systemName: isMarkedForBatch ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundStyle(isMarkedForBatch ? Color.accentColor : .secondary)
+                        .accessibilityHidden(true)
+                }
+
                 VStack(alignment: .leading, spacing: 6) {
                     Text(card.question)
                         .font(.body)
@@ -228,11 +435,13 @@ private struct CardListRow: View {
 
                 Spacer(minLength: 8)
 
-                Image(systemName: "chevron.forward")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
-                    .opacity(isHovered ? 1 : 0.55)
-                    .accessibilityHidden(true)
+                if !isSelectionMode {
+                    Image(systemName: "chevron.forward")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                        .opacity(isHovered ? 1 : 0.55)
+                        .accessibilityHidden(true)
+                }
             }
             .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .padding(.horizontal, 14)
@@ -266,11 +475,14 @@ private struct CardListRow: View {
             Button("删除", systemImage: "trash", role: .destructive, action: onDelete)
         }
         .accessibilityLabel(showsDeckName ? "\(card.question)，卡组 \(card.deck.name)" : card.question)
-        .accessibilityHint("打开卡片详情")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityHint(isSelectionMode ? "切换批量选择状态" : "打开卡片详情")
+        .accessibilityAddTraits(accessibilityTraits)
     }
 
     private var cardBackground: Color {
+        if isMarkedForBatch {
+            return Color.accentColor.opacity(0.1)
+        }
         if isSelected {
             return Color.accentColor.opacity(0.14)
         }
@@ -278,10 +490,17 @@ private struct CardListRow: View {
     }
 
     private var cardBorder: Color {
+        if isMarkedForBatch {
+            return Color.accentColor.opacity(0.55)
+        }
         if isSelected {
             return Color.accentColor.opacity(0.65)
         }
         return Color.primary.opacity(isHovered ? 0.28 : 0.14)
+    }
+
+    private var accessibilityTraits: AccessibilityTraits {
+        isSelected || isMarkedForBatch ? .isSelected : []
     }
 }
 

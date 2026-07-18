@@ -73,6 +73,32 @@ final class ReviewSessionTests: XCTestCase {
         XCTAssertEqual(session.currentItem?.attempts, 1)
     }
 
+    func testSelfReviewUpdatesEditedCardInCurrentAndPreviousStates() {
+        let first = snapshot(question: "旧问题")
+        let second = snapshot(question: "第二张")
+        var session = ReviewSession(cards: [first, second], shuffle: false)
+
+        XCTAssertEqual(session.markRemembered(), first.id)
+        let edited = ReviewCardSnapshot(cardID: first.id, question: "新问题", answer: "新答案")
+        session.updateCard(edited)
+
+        XCTAssertTrue(session.returnToPreviousCard())
+        XCTAssertEqual(session.currentItem?.card.question, "新问题")
+        XCTAssertEqual(session.currentItem?.card.answer, "新答案")
+    }
+
+    func testSelfReviewUpdatesEditedCardInRetryQueue() {
+        let card = snapshot(question: "旧问题")
+        var session = ReviewSession(cards: [card], shuffle: false)
+
+        XCTAssertEqual(session.markForgotten(), card.id)
+        let edited = ReviewCardSnapshot(cardID: card.id, question: "新问题", answer: "新答案")
+        session.updateCard(edited)
+
+        XCTAssertEqual(session.currentItem?.card, edited)
+        XCTAssertEqual(session.currentItem?.attempts, 1)
+    }
+
     func testAutomaticMemoryAdvancesFromQuestionToAnswerThenNextCard() {
         let first = snapshot(question: "第一张")
         let second = snapshot(question: "第二张")
@@ -122,6 +148,16 @@ final class ReviewSessionTests: XCTestCase {
         XCTAssertEqual(session.currentCard?.id, card.id)
         XCTAssertEqual(session.phase, .question)
         XCTAssertFalse(session.isComplete)
+    }
+
+    func testAutomaticMemoryUpdatesEditedCard() {
+        let card = snapshot(question: "旧问题")
+        var session = AutomaticMemorySession(cards: [card])
+        let edited = ReviewCardSnapshot(cardID: card.id, question: "新问题", answer: "新答案")
+
+        session.updateCard(edited)
+
+        XCTAssertEqual(session.currentCard, edited)
     }
 
     func testStudyPreferencesPersistExplicitConfiguration() {

@@ -22,6 +22,7 @@ struct LibraryRootView: View {
     @State private var deckPendingDeletion: UUID?
     @State private var deckAwaitingPermanentDeletion: UUID?
     @State private var cardPendingDeletion: UUID?
+    @State private var cardIDsPendingBatchDeletion: [UUID] = []
     @State private var persistenceError: String?
     @State private var studySetupRequest: StudySetupRequest?
     @State private var studyPresentation: StudyPresentation?
@@ -148,6 +149,17 @@ struct LibraryRootView: View {
         } message: {
             Text("删除后无法恢复。")
         }
+        .confirmationDialog("删除已选择的卡片？", isPresented: batchCardDeletionBinding) {
+            Button("删除", role: .destructive) {
+                deleteCards(cardIDsPendingBatchDeletion)
+                cardIDsPendingBatchDeletion.removeAll()
+            }
+            Button("取消", role: .cancel) {
+                cardIDsPendingBatchDeletion.removeAll()
+            }
+        } message: {
+            Text(batchCardDeletionMessage)
+        }
         .alert("无法完成操作", isPresented: errorBinding) {
             Button("好") {
                 persistenceError = nil
@@ -172,7 +184,9 @@ struct LibraryRootView: View {
                 onCreateCard: { requestNewCard() },
                 onStartStudy: { requestNavigation(.startStudy(selectedScope)) },
                 onMoveCard: moveCard,
-                onRequestDeleteCard: { cardPendingDeletion = $0 }
+                onMoveCards: moveCards,
+                onRequestDeleteCard: { cardPendingDeletion = $0 },
+                onRequestDeleteCards: requestBatchCardDeletion
             )
             .searchable(text: $searchText, prompt: "搜索全部卡片")
         case .creating, .editing:
@@ -202,7 +216,9 @@ struct LibraryRootView: View {
                     onCreateCard: { requestNewCard() },
                     onStartStudy: { requestNavigation(.startStudy(selectedScope)) },
                     onMoveCard: moveCard,
-                    onRequestDeleteCard: { cardPendingDeletion = $0 }
+                    onMoveCards: moveCards,
+                    onRequestDeleteCard: { cardPendingDeletion = $0 },
+                    onRequestDeleteCards: requestBatchCardDeletion
                 )
                 .searchable(text: $searchText, prompt: "搜索全部卡片")
             }
@@ -271,6 +287,17 @@ struct LibraryRootView: View {
         )
     }
 
+    private var batchCardDeletionBinding: Binding<Bool> {
+        Binding(
+            get: { !cardIDsPendingBatchDeletion.isEmpty },
+            set: { isPresented in
+                if !isPresented {
+                    cardIDsPendingBatchDeletion.removeAll()
+                }
+            }
+        )
+    }
+
     private var errorBinding: Binding<Bool> {
         Binding(
             get: { persistenceError != nil },
@@ -288,6 +315,10 @@ struct LibraryRootView: View {
             return ""
         }
         return "“\(deck.name)”包含 \(deck.cards.count) 张卡片。"
+    }
+
+    private var batchCardDeletionMessage: String {
+        "将删除 \(cardIDsPendingBatchDeletion.count) 张卡片，此操作无法恢复。"
     }
 
     private func ensureSystemDeck() {
@@ -535,6 +566,38 @@ struct LibraryRootView: View {
         }
     }
 
+    private func moveCards(_ cardIDs: [UUID], to deckID: UUID) {
+        guard let destinationDeck = decks.first(where: { $0.id == deckID }) else {
+            return
+        }
+
+        let cardIDSet = Set(cardIDs)
+        let cardsToMove = allCards.filter { cardIDSet.contains($0.id) && $0.deck.id != destinationDeck.id }
+        guard !cardsToMove.isEmpty else {
+            return
+        }
+
+        let previousDeckIDs = Set(cardsToMove.map { $0.deck.id })
+        for card in cardsToMove {
+            card.move(to: destinationDeck)
+        }
+        guard saveChanges() else {
+            return
+        }
+
+        if case let .deck(selectedDeckID) = selectedScope, previousDeckIDs.contains(selectedDeckID) {
+            selectedCardID = nil
+            editorMode = .none
+        }
+    }
+
+    private func requestBatchCardDeletion(_ cardIDs: [UUID]) {
+        let existingCardIDs = Set(allCards.map(\.id))
+        cardIDsPendingBatchDeletion = cardIDs.filter { cardID in
+            existingCardIDs.contains(cardID)
+        }
+    }
+
     private func deleteCard(_ cardID: UUID) {
         guard let card = allCards.first(where: { $0.id == cardID }) else {
             return
@@ -545,6 +608,26 @@ struct LibraryRootView: View {
         }
         if selectedCardID == cardID {
             selectedCardID = nil
+            editorMode = .none
+        }
+    }
+
+    private func deleteCards(_ cardIDs: [UUID]) {
+        let cardIDSet = Set(cardIDs)
+        let cardsToDelete = allCards.filter { cardIDSet.contains($0.id) }
+        guard !cardsToDelete.isEmpty else {
+            return
+        }
+
+        for card in cardsToDelete {
+            modelContext.delete(card)
+        }
+        guard saveChanges() else {
+            return
+        }
+
+        if let selectedCardID, cardIDSet.contains(selectedCardID) {
+            self.selectedCardID = nil
             editorMode = .none
         }
     }

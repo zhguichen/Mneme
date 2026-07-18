@@ -1,5 +1,20 @@
 # 工作记录
 
+## 2026-07-18：修复打包文件选择器并支持学习中编辑卡片
+
+- 为 macOS App Sandbox 增加用户选择文件的读写权限，使 Xcode 编译签名后的 App 能使用资料库导入、问答 JSON 导入和文件导出；`swift run` 不进入签名 App 沙盒，因此此前只有命令行启动表现正常。
+- 自主复习和自动记忆顶部增加“编辑卡片”；编辑器只在显式保存后写入问题与答案，并同步更新本轮队列、重试队列与可返回的历史状态。
+- 自动记忆打开编辑器时暂停倒计时；关闭后只在进入编辑前处于运行状态时恢复。没有新增回退逻辑。
+
+验证结果：`swift test` 通过 26 项测试；`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' build` 与 iOS Simulator 通用目标构建均通过。macOS 构建产物的签名权限已确认包含 `com.apple.security.files.user-selected.read-write`。标准 Xcode 测试仍被本机旧 DerivedData 中测试 bundle 与宿主 Team ID 不一致阻断；改用隔离 DerivedData、独立 Bundle ID 与一致开发签名后，Xcode 工程测试通过 26 项测试。
+
+## 2026-07-18：移除手机端卡片列表工具栏文字
+
+- 卡片列表标题栏在 iOS / iPadOS 上只显示排序、开始学习、选择和新建的图标，不再显示“修改时间”“开始学习”“选择”等文字。
+- 排序控件在 iOS / iPadOS 上改为图标菜单；macOS 仍保留原有菜单 Picker 和文字按钮。辅助功能标签继续保留，没有新增回退逻辑。
+
+验证结果：`swift build` 通过；`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'generic/platform=iOS Simulator' build` 通过。
+
 ## 2026-07-18：学习界面增加上一卡片并简化手机端按钮文字
 
 - 自主复习会话在评价前保存队列快照，支持从下一张返回上一卡片；返回后回到题面阶段，并恢复主进度和忘记后延后重现队列。
