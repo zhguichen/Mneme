@@ -41,6 +41,38 @@ final class ReviewSessionTests: XCTestCase {
         XCTAssertTrue(session.isComplete)
     }
 
+    func testSelfReviewCanReturnToPreviousRememberedCard() {
+        let first = snapshot(question: "第一张")
+        let second = snapshot(question: "第二张")
+        var session = ReviewSession(cards: [first, second], shuffle: false)
+
+        XCTAssertFalse(session.canReturnToPreviousCard)
+        XCTAssertEqual(session.markRemembered(), first.id)
+        XCTAssertEqual(session.currentItem?.card.id, second.id)
+        XCTAssertEqual(session.progressText, "2 / 2")
+
+        XCTAssertTrue(session.returnToPreviousCard())
+        XCTAssertEqual(session.currentItem?.card.id, first.id)
+        XCTAssertEqual(session.progressText, "1 / 2")
+        XCTAssertFalse(session.canReturnToPreviousCard)
+    }
+
+    func testSelfReviewReturningFromForgottenCardRestoresRetryQueue() {
+        let first = snapshot(question: "第一张")
+        let second = snapshot(question: "第二张")
+        var session = ReviewSession(cards: [first, second], shuffle: false)
+
+        XCTAssertEqual(session.markForgotten(), first.id)
+        XCTAssertEqual(session.currentItem?.card.id, second.id)
+        XCTAssertTrue(session.returnToPreviousCard())
+
+        XCTAssertEqual(session.currentItem?.card.id, first.id)
+        XCTAssertEqual(session.markForgotten(), first.id)
+        XCTAssertEqual(session.markRemembered(), second.id)
+        XCTAssertEqual(session.currentItem?.card.id, first.id)
+        XCTAssertEqual(session.currentItem?.attempts, 1)
+    }
+
     func testAutomaticMemoryAdvancesFromQuestionToAnswerThenNextCard() {
         let first = snapshot(question: "第一张")
         let second = snapshot(question: "第二张")
@@ -58,6 +90,38 @@ final class ReviewSessionTests: XCTestCase {
         XCTAssertNil(session.advance())
         XCTAssertEqual(session.advance(), second.id)
         XCTAssertTrue(session.isComplete)
+    }
+
+    func testAutomaticMemoryCanReturnToPreviousCard() {
+        let first = snapshot(question: "第一张")
+        let second = snapshot(question: "第二张")
+        var session = AutomaticMemorySession(cards: [first, second])
+
+        XCTAssertFalse(session.canReturnToPreviousCard)
+        XCTAssertNil(session.advance())
+        XCTAssertEqual(session.advance(), first.id)
+        XCTAssertEqual(session.currentCard?.id, second.id)
+        XCTAssertTrue(session.canReturnToPreviousCard)
+
+        XCTAssertTrue(session.returnToPreviousCard())
+        XCTAssertEqual(session.currentCard?.id, first.id)
+        XCTAssertEqual(session.phase, .question)
+        XCTAssertFalse(session.canReturnToPreviousCard)
+    }
+
+    func testAutomaticMemoryCanReturnFromCompletionToLastCard() {
+        let card = snapshot(question: "最后一张")
+        var session = AutomaticMemorySession(cards: [card])
+
+        XCTAssertNil(session.advance())
+        XCTAssertEqual(session.advance(), card.id)
+        XCTAssertTrue(session.isComplete)
+        XCTAssertTrue(session.canReturnToPreviousCard)
+
+        XCTAssertTrue(session.returnToPreviousCard())
+        XCTAssertEqual(session.currentCard?.id, card.id)
+        XCTAssertEqual(session.phase, .question)
+        XCTAssertFalse(session.isComplete)
     }
 
     func testStudyPreferencesPersistExplicitConfiguration() {

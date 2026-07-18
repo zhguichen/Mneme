@@ -1,5 +1,21 @@
 # 工作记录
 
+## 2026-07-18：学习界面增加上一卡片并简化手机端按钮文字
+
+- 自主复习会话在评价前保存队列快照，支持从下一张返回上一卡片；返回后回到题面阶段，并恢复主进度和忘记后延后重现队列。
+- 自动记忆支持按卡片索引返回上一卡片；返回后重新从题面阶段开始，并按当前暂停状态重置倒计时。
+- 学习界面顶部增加上一卡片按钮；iOS / iPadOS 编译分支的学习操作按钮改为只显示图标，并移除手机端键盘提示文字，辅助功能标签继续保留。没有新增回退逻辑。
+
+验证结果：`swift test` 通过 23 项测试；`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' build` 通过；`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'generic/platform=iOS Simulator' build` 通过。标准 `xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' test` 被本机旧 DerivedData 中测试 bundle 与宿主 Team ID 不一致阻断；改用隔离 DerivedData、独立 Bundle ID 与一致开发签名后，Xcode 工程测试通过 23 项测试。
+
+## 2026-07-18：增加卡片批量移动与删除
+
+- 卡片列表标题栏增加“选择”入口；进入批量选择后，点击卡片行切换勾选状态，不再进入详情。
+- 批量工具条支持全选当前列表、清除勾选、移动到指定卡组和删除已选卡片；移动继续保持单卡组归属规则，若所选卡片都已在同一卡组，则该卡组在移动菜单中不可选。
+- 批量删除复用根视图的确认流程，确认后一次删除所选卡片；批量移动和删除都沿用现有 SwiftData 保存通道，没有新增回退逻辑。
+
+验证结果：`swift build` 通过；`swift test` 通过 19 项测试；`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' build` 通过。标准 `xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' test` 被本机现有 `com.jason.Mneme` 沙盒容器授权拒绝阻断，测试宿主未能启动；改用隔离 Bundle ID、独立 DerivedData 与一致开发签名后，Xcode 工程测试通过 19 项测试。
+
 ## 2026-07-17：增加卡片列表排序
 
 - 卡片列表标题栏增加排序菜单，可在“修改时间”和“名称”之间切换浏览顺序。
@@ -138,5 +154,12 @@
 
 - 自动记忆操作区不再显示随时间增长的线性进度条，只保留简洁的剩余时间文字、暂停／继续和立即执行按钮。
 - 移除倒计时组件中不再需要的总时长参数；自动揭示答案、进入下一张、暂停和快捷键行为不变。没有新增回退逻辑。
+
+验证结果：`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' build` 通过；`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' test` 通过，共 19 项测试。
+
+## 2026-07-17：下移自动记忆操作按钮
+
+- 自动记忆倒计时文字保留固定高度，使“继续／暂停”和“立即显示答案／立即下一张”按钮整体更靠下。
+- 继续不显示线性进度条；自动推进、暂停和快捷键行为不变。没有新增回退逻辑。
 
 验证结果：`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' build` 通过；`xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' test` 通过，共 19 项测试。

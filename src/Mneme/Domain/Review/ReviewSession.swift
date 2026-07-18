@@ -83,6 +83,7 @@ struct ReviewSession {
 
     private(set) var queue: [ReviewItem]
     private(set) var firstPassReviewedCount: Int
+    private var previousStates: [ReviewSessionState]
 
     init(
         cards: [ReviewCardSnapshot],
@@ -94,6 +95,7 @@ struct ReviewSession {
             queue.shuffle()
         }
         firstPassReviewedCount = 0
+        previousStates = []
     }
 
     var currentItem: ReviewItem? {
@@ -102,6 +104,10 @@ struct ReviewSession {
 
     var isComplete: Bool {
         queue.isEmpty
+    }
+
+    var canReturnToPreviousCard: Bool {
+        !previousStates.isEmpty
     }
 
     /// 本轮主进度只统计每张卡片的第一次出现，重复巩固不改变总张数。
@@ -125,17 +131,38 @@ struct ReviewSession {
         return item.card.id
     }
 
+    @discardableResult
+    mutating func returnToPreviousCard() -> Bool {
+        guard let state = previousStates.popLast() else {
+            return false
+        }
+        queue = state.queue
+        firstPassReviewedCount = state.firstPassReviewedCount
+        return true
+    }
+
     private mutating func dequeueCurrentItem() -> ReviewItem? {
         guard !queue.isEmpty else {
             return nil
         }
 
+        previousStates.append(
+            ReviewSessionState(
+                queue: queue,
+                firstPassReviewedCount: firstPassReviewedCount
+            )
+        )
         let item = queue.removeFirst()
         if item.attempts == 0 {
             firstPassReviewedCount += 1
         }
         return item
     }
+}
+
+private struct ReviewSessionState {
+    let queue: [ReviewItem]
+    let firstPassReviewedCount: Int
 }
 
 enum AutomaticMemoryPhase: Equatable {
@@ -159,6 +186,10 @@ struct AutomaticMemorySession {
         currentIndex >= cards.count
     }
 
+    var canReturnToPreviousCard: Bool {
+        currentIndex > 0
+    }
+
     var progressText: String {
         "\(min(currentIndex + 1, cards.count)) / \(cards.count)"
     }
@@ -178,6 +209,16 @@ struct AutomaticMemorySession {
             phase = .question
             return currentCard.id
         }
+    }
+
+    @discardableResult
+    mutating func returnToPreviousCard() -> Bool {
+        guard currentIndex > 0 else {
+            return false
+        }
+        currentIndex -= 1
+        phase = .question
+        return true
     }
 }
 

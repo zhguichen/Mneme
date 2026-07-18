@@ -126,6 +126,8 @@ private struct SelfReviewFlowView: View {
                     progressText: session.progressText,
                     card: item.card,
                     showsAnswer: phase == .answer,
+                    canReturnToPreviousCard: session.canReturnToPreviousCard,
+                    onPreviousCard: returnToPreviousCard,
                     onExit: { showsExitConfirmation = true }
                 ) {
                     SelfReviewActionBar(
@@ -213,6 +215,13 @@ private struct SelfReviewFlowView: View {
             _ = onCardCompleted(completedCardID)
         }
     }
+
+    private func returnToPreviousCard() {
+        guard session.returnToPreviousCard() else {
+            return
+        }
+        phase = .question
+    }
 }
 
 private struct AutomaticMemoryFlowView: View {
@@ -261,6 +270,8 @@ private struct AutomaticMemoryFlowView: View {
                     progressText: session.progressText,
                     card: card,
                     showsAnswer: session.phase == .answer,
+                    canReturnToPreviousCard: session.canReturnToPreviousCard,
+                    onPreviousCard: returnToPreviousCard,
                     onExit: requestExit
                 ) {
                     AutomaticMemoryActionBar(
@@ -429,6 +440,19 @@ private struct AutomaticMemoryFlowView: View {
         pauseCountdown()
         showsExitConfirmation = true
     }
+
+    private func returnToPreviousCard() {
+        guard session.returnToPreviousCard() else {
+            return
+        }
+        remainingDuration = phaseDuration
+        countdownStartedAt = nil
+        visualDeadline = nil
+        timerGeneration += 1
+        if !isPaused {
+            scheduleCountdown()
+        }
+    }
 }
 
 private struct StudyCardView<Actions: View>: View {
@@ -436,6 +460,8 @@ private struct StudyCardView<Actions: View>: View {
     let progressText: String
     let card: ReviewCardSnapshot
     let showsAnswer: Bool
+    let canReturnToPreviousCard: Bool
+    let onPreviousCard: () -> Void
     let onExit: () -> Void
     @ViewBuilder let actions: Actions
 
@@ -444,6 +470,8 @@ private struct StudyCardView<Actions: View>: View {
         progressText: String,
         card: ReviewCardSnapshot,
         showsAnswer: Bool,
+        canReturnToPreviousCard: Bool,
+        onPreviousCard: @escaping () -> Void,
         onExit: @escaping () -> Void,
         @ViewBuilder actions: () -> Actions
     ) {
@@ -451,6 +479,8 @@ private struct StudyCardView<Actions: View>: View {
         self.progressText = progressText
         self.card = card
         self.showsAnswer = showsAnswer
+        self.canReturnToPreviousCard = canReturnToPreviousCard
+        self.onPreviousCard = onPreviousCard
         self.onExit = onExit
         self.actions = actions()
     }
@@ -458,8 +488,15 @@ private struct StudyCardView<Actions: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
+                Button("上一卡片", systemImage: "chevron.left", action: onPreviousCard)
+                    .studyControlLabelStyle()
+                    .buttonStyle(.borderless)
+                    .disabled(!canReturnToPreviousCard)
+                    .accessibilityLabel("返回上一卡片")
+                    .studyPreviousKeyboardShortcut()
+
                 Button("退出学习", systemImage: "xmark", action: onExit)
-                    .labelStyle(.titleAndIcon)
+                    .studyControlLabelStyle()
                     .buttonStyle(.borderless)
                     .accessibilityLabel("退出本次学习")
 
@@ -561,35 +598,44 @@ private struct SelfReviewActionBar: View {
             if phase == .question {
                 Button(action: onRevealAnswer) {
                     Label("显示答案", systemImage: "eye")
-                        .frame(minWidth: 150)
+                        .studyActionFrame(minWidth: 150)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
+                .studyControlLabelStyle()
                 .accessibilityHint("也可以按空格键显示答案")
 
+#if os(macOS)
                 Text("Space 显示答案")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
+#endif
             } else {
                 HStack(spacing: 16) {
-                    Button("还没记住", action: onForgotten)
-                        .buttonStyle(.bordered)
-                        .controlSize(.large)
-                        .frame(minWidth: 140)
-                        .accessibilityHint("本轮稍后再显示一次；也可以按 1 或左方向键")
+                    Button(action: onForgotten) {
+                        Label("还没记住", systemImage: "questionmark.circle")
+                            .studyActionFrame(minWidth: 140)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+                    .studyControlLabelStyle()
+                    .accessibilityHint("本轮稍后再显示一次；也可以按 1 或左方向键")
 
                     Button(action: onRemembered) {
-                        Label("记住了，下一张", systemImage: "arrow.right")
-                            .frame(minWidth: 160)
+                        Label("记住了，下一张", systemImage: "checkmark")
+                            .studyActionFrame(minWidth: 160)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
+                    .studyControlLabelStyle()
                     .accessibilityHint("进入下一张；也可以按 2 或右方向键")
                 }
 
+#if os(macOS)
                 Text("1 还没记住     2 下一张")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
+#endif
             }
         }
         .frame(minHeight: 74, alignment: .top)
@@ -612,11 +658,13 @@ private struct AutomaticMemoryActionBar: View {
                 visualDeadline: visualDeadline,
                 pausedRemainingSeconds: pausedRemainingSeconds
             )
+            .frame(height: 28, alignment: .bottom)
 
             HStack(spacing: 14) {
                 Button(isPaused ? "继续" : "暂停", systemImage: isPaused ? "play.fill" : "pause.fill", action: onTogglePause)
                     .buttonStyle(.bordered)
                     .controlSize(.large)
+                    .studyControlLabelStyle()
                     .keyboardShortcut("p", modifiers: [])
                     .accessibilityHint("也可以按 P 键")
 
@@ -625,17 +673,20 @@ private struct AutomaticMemoryActionBar: View {
                         phase == .question ? "立即显示答案" : "立即下一张",
                         systemImage: phase == .question ? "eye" : "arrow.right"
                     )
-                    .frame(minWidth: 160)
+                    .studyActionFrame(minWidth: 160)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
+                .studyControlLabelStyle()
                 .keyboardShortcut(.space, modifiers: [])
                 .accessibilityHint("也可以按空格键")
             }
 
+#if os(macOS)
             Text("Space 执行当前阶段     P 暂停或继续")
                 .font(.caption)
                 .foregroundStyle(.tertiary)
+#endif
         }
         .frame(minHeight: 112, alignment: .top)
         .frame(maxWidth: 420)
@@ -706,6 +757,35 @@ private struct StudyCompletionView: View {
         .tint(.indigo)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(title)，共学习 \(cardCount) 张卡片")
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func studyControlLabelStyle() -> some View {
+#if os(macOS)
+        labelStyle(.titleAndIcon)
+#else
+        labelStyle(.iconOnly)
+#endif
+    }
+
+    @ViewBuilder
+    func studyActionFrame(minWidth: CGFloat) -> some View {
+#if os(macOS)
+        frame(minWidth: minWidth)
+#else
+        frame(width: 44, height: 44)
+#endif
+    }
+
+    @ViewBuilder
+    func studyPreviousKeyboardShortcut() -> some View {
+#if os(macOS)
+        keyboardShortcut(.leftArrow, modifiers: .command)
+#else
+        self
+#endif
     }
 }
 
