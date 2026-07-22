@@ -5,11 +5,13 @@ struct ReviewCardSnapshot: Identifiable, Hashable {
     let id: UUID
     let question: String
     let answer: String
+    let isFavorite: Bool
 
-    init(cardID: UUID, question: String, answer: String) {
+    init(cardID: UUID, question: String, answer: String, isFavorite: Bool = false) {
         id = cardID
         self.question = question
         self.answer = answer
+        self.isFavorite = isFavorite
     }
 }
 
@@ -140,6 +142,17 @@ struct ReviewSession {
         }
     }
 
+    mutating func updateFavorite(for cardID: UUID, isFavorite: Bool) {
+        updateCardSnapshot(for: cardID) { card in
+            ReviewCardSnapshot(
+                cardID: card.id,
+                question: card.question,
+                answer: card.answer,
+                isFavorite: isFavorite
+            )
+        }
+    }
+
     @discardableResult
     mutating func returnToPreviousCard() -> Bool {
         guard let state = previousStates.popLast() else {
@@ -166,6 +179,29 @@ struct ReviewSession {
             firstPassReviewedCount += 1
         }
         return item
+    }
+
+    private mutating func updateCardSnapshot(
+        for cardID: UUID,
+        transform: (ReviewCardSnapshot) -> ReviewCardSnapshot
+    ) {
+        queue = queue.map { item in
+            guard item.card.id == cardID else {
+                return item
+            }
+            return ReviewItem(card: transform(item.card), attempts: item.attempts)
+        }
+        previousStates = previousStates.map { state in
+            ReviewSessionState(
+                queue: state.queue.map { item in
+                    guard item.card.id == cardID else {
+                        return item
+                    }
+                    return ReviewItem(card: transform(item.card), attempts: item.attempts)
+                },
+                firstPassReviewedCount: state.firstPassReviewedCount
+            )
+        }
     }
 }
 
@@ -223,6 +259,20 @@ struct AutomaticMemorySession {
     mutating func updateCard(_ card: ReviewCardSnapshot) {
         cards = cards.map { existingCard in
             existingCard.id == card.id ? card : existingCard
+        }
+    }
+
+    mutating func updateFavorite(for cardID: UUID, isFavorite: Bool) {
+        cards = cards.map { card in
+            guard card.id == cardID else {
+                return card
+            }
+            return ReviewCardSnapshot(
+                cardID: card.id,
+                question: card.question,
+                answer: card.answer,
+                isFavorite: isFavorite
+            )
         }
     }
 

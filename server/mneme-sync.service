@@ -1,0 +1,24 @@
+[Unit]
+Description=Mneme manual sync service
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=jason
+Group=jason
+WorkingDirectory=/home/jason/mneme-sync
+Environment=MNEME_SYNC_HOST=100.65.115.59
+Environment=MNEME_SYNC_PORT=19487
+Environment=MNEME_SYNC_DATA=/home/jason/mneme-sync/data/library.json
+ExecStart=/usr/bin/python3 /home/jason/mneme-sync/mneme_sync_server.py
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/jason/mneme-sync/data
+
+[Install]
+WantedBy=multi-user.target

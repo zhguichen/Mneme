@@ -39,6 +39,8 @@
     <string>public.app-category.productivity</string>
     <key>LSSupportsOpeningDocumentsInPlace</key>
     <true/>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Mneme 需要通过 Tailscale 私有网络连接你的同步服务器。</string>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UISupportedInterfaceOrientations</key>

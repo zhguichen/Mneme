@@ -2,6 +2,7 @@ import Foundation
 
 enum LibraryScope: Hashable {
     case allCards
+    case favorites
     case deck(UUID)
 
     var canReview: Bool {

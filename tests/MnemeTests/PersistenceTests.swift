@@ -13,6 +13,7 @@ final class PersistenceTests: XCTestCase {
         let context = ModelContext(container)
         let deck = Deck(name: "未分类", isSystemDeck: true)
         let card = MemoryCard(question: "问题", answer: "答案", deck: deck)
+        card.setFavorite(true)
 
         context.insert(deck)
         context.insert(card)
@@ -21,5 +22,6 @@ final class PersistenceTests: XCTestCase {
         let cards = try context.fetch(FetchDescriptor<MemoryCard>())
         XCTAssertEqual(cards.count, 1)
         XCTAssertEqual(cards.first?.deck.id, deck.id)
+        XCTAssertEqual(cards.first?.isFavorite, true)
     }
 }

@@ -43,6 +43,19 @@ final class MemoryCardTests: XCTestCase {
         XCTAssertEqual(sorted.map(\.question), ["A", "B"])
     }
 
+    func testSettingFavoriteTracksItsOwnUpdateDate() {
+        let originalDate = Date(timeIntervalSinceReferenceDate: 123)
+        let deck = Deck(name: "默认", now: originalDate)
+        let card = MemoryCard(question: "问题", answer: "答案", deck: deck, now: originalDate)
+        let favoritedAt = Date(timeIntervalSinceReferenceDate: 456)
+
+        card.setFavorite(true, now: favoritedAt)
+
+        XCTAssertTrue(card.isFavorite)
+        XCTAssertEqual(card.favoriteUpdatedAt, favoritedAt)
+        XCTAssertEqual(card.updatedAt, originalDate)
+    }
+
     func testCardSortOptionOrdersByNameAscending() {
         let deck = Deck(name: "默认")
         let first = MemoryCard(question: "Alpha", answer: "答案", deck: deck)

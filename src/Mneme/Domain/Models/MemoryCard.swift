@@ -10,6 +10,8 @@ final class MemoryCard {
     var updatedAt: Date
     var placementUpdatedAt: Date?
     var lastReviewedAt: Date?
+    var isFavorite: Bool = false
+    var favoriteUpdatedAt: Date?
     var deck: Deck
 
     init(
@@ -25,11 +27,20 @@ final class MemoryCard {
         createdAt = now
         updatedAt = now
         placementUpdatedAt = now
+        favoriteUpdatedAt = nil
         self.deck = deck
     }
 
     func move(to deck: Deck, now: Date = .now) {
         self.deck = deck
         placementUpdatedAt = now
+    }
+
+    func setFavorite(_ isFavorite: Bool, now: Date = .now) {
+        guard self.isFavorite != isFavorite else {
+            return
+        }
+        self.isFavorite = isFavorite
+        favoriteUpdatedAt = now
     }
 }

@@ -1,26 +1,34 @@
 import Foundation
 
 struct MnemeArchive: Codable, Equatable, Sendable {
-    static let currentFormatVersion = 1
+    static let currentFormatVersion = 3
 
     let formatVersion: Int
     let exportedAt: Date
     let decks: [DeckRecord]
     let cards: [CardRecord]
+    let tombstones: [TombstoneRecord]?
 
     init(
         formatVersion: Int = currentFormatVersion,
         exportedAt: Date = .now,
         decks: [DeckRecord],
-        cards: [CardRecord]
+        cards: [CardRecord],
+        tombstones: [TombstoneRecord]? = []
     ) {
         self.formatVersion = formatVersion
         self.exportedAt = exportedAt
         self.decks = decks
         self.cards = cards
+        self.tombstones = tombstones
     }
 
-    init(decks: [Deck], cards: [MemoryCard], exportedAt: Date = .now) {
+    init(
+        decks: [Deck],
+        cards: [MemoryCard],
+        tombstones: [SyncTombstone] = [],
+        exportedAt: Date = .now
+    ) {
         self.init(
             exportedAt: exportedAt,
             decks: decks
@@ -33,8 +41,20 @@ struct MnemeArchive: Codable, Equatable, Sendable {
                 },
             cards: cards
                 .map { CardRecord(card: $0) }
-                .sorted { $0.id.uuidString < $1.id.uuidString }
+                .sorted { $0.id.uuidString < $1.id.uuidString },
+            tombstones: tombstones
+                .compactMap { TombstoneRecord(tombstone: $0) }
+                .sorted { lhs, rhs in
+                    if lhs.entityKind != rhs.entityKind {
+                        return lhs.entityKind.rawValue < rhs.entityKind.rawValue
+                    }
+                    return lhs.recordID.uuidString < rhs.recordID.uuidString
+                }
         )
+    }
+
+    var deletionRecords: [TombstoneRecord] {
+        tombstones ?? []
     }
 
     func encoded() throws -> Data {
@@ -59,7 +79,7 @@ struct MnemeArchive: Codable, Equatable, Sendable {
     }
 
     func validate() throws {
-        guard formatVersion == Self.currentFormatVersion else {
+        guard (1...Self.currentFormatVersion).contains(formatVersion) else {
             throw MnemeArchiveError.unsupportedVersion(formatVersion)
         }
 
@@ -69,6 +89,10 @@ struct MnemeArchive: Codable, Equatable, Sendable {
         guard Set(cards.map(\.id)).count == cards.count else {
             throw MnemeArchiveError.duplicateCardIdentifier
         }
+        let tombstoneKeys = deletionRecords.map(\.key)
+        guard Set(tombstoneKeys).count == tombstoneKeys.count else {
+            throw MnemeArchiveError.duplicateTombstone
+        }
         guard decks.filter({ $0.isSystemDeck }).count == 1 else {
             throw MnemeArchiveError.invalidSystemDeckCount
         }
@@ -76,6 +100,12 @@ struct MnemeArchive: Codable, Equatable, Sendable {
         let deckIdentifiers = Set(decks.map(\.id))
         guard cards.allSatisfy({ deckIdentifiers.contains($0.deckID) }) else {
             throw MnemeArchiveError.cardReferencesMissingDeck
+        }
+        let deletedDeckIDs = Set(deletionRecords.filter { $0.entityKind == .deck }.map(\.recordID))
+        let deletedCardIDs = Set(deletionRecords.filter { $0.entityKind == .card }.map(\.recordID))
+        guard deletedDeckIDs.isDisjoint(with: deckIdentifiers),
+              deletedCardIDs.isDisjoint(with: Set(cards.map(\.id))) else {
+            throw MnemeArchiveError.tombstoneReferencesLiveRecord
         }
         guard decks.allSatisfy({ !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else {
             throw MnemeArchiveError.emptyDeckName
@@ -104,6 +134,33 @@ struct MnemeArchive: Codable, Equatable, Sendable {
 }
 
 extension MnemeArchive {
+    struct TombstoneRecord: Codable, Equatable, Sendable {
+        let entityKind: SyncEntityKind
+        let recordID: UUID
+        let deletedAt: Date
+
+        var key: String {
+            SyncTombstone.key(for: entityKind, recordID: recordID)
+        }
+
+        init(entityKind: SyncEntityKind, recordID: UUID, deletedAt: Date) {
+            self.entityKind = entityKind
+            self.recordID = recordID
+            self.deletedAt = deletedAt
+        }
+
+        init?(tombstone: SyncTombstone) {
+            guard let entityKind = tombstone.entityKind else {
+                return nil
+            }
+            self.init(
+                entityKind: entityKind,
+                recordID: tombstone.recordID,
+                deletedAt: tombstone.deletedAt
+            )
+        }
+    }
+
     struct DeckRecord: Codable, Equatable, Sendable {
         let id: UUID
         let name: String
@@ -146,6 +203,8 @@ extension MnemeArchive {
         let updatedAt: Date
         let placementUpdatedAt: Date
         let lastReviewedAt: Date?
+        let isFavorite: Bool?
+        let favoriteUpdatedAt: Date?
         let deckID: UUID
 
         init(card: MemoryCard) {
@@ -156,6 +215,8 @@ extension MnemeArchive {
             updatedAt = card.updatedAt
             placementUpdatedAt = card.placementUpdatedAt ?? card.createdAt
             lastReviewedAt = card.lastReviewedAt
+            isFavorite = card.isFavorite
+            favoriteUpdatedAt = card.favoriteUpdatedAt
             deckID = card.deck.id
         }
 
@@ -167,6 +228,8 @@ extension MnemeArchive {
             updatedAt: Date,
             placementUpdatedAt: Date,
             lastReviewedAt: Date?,
+            isFavorite: Bool? = false,
+            favoriteUpdatedAt: Date? = nil,
             deckID: UUID
         ) {
             self.id = id
@@ -176,6 +239,8 @@ extension MnemeArchive {
             self.updatedAt = updatedAt
             self.placementUpdatedAt = placementUpdatedAt
             self.lastReviewedAt = lastReviewedAt
+            self.isFavorite = isFavorite
+            self.favoriteUpdatedAt = favoriteUpdatedAt
             self.deckID = deckID
         }
     }
@@ -186,8 +251,10 @@ enum MnemeArchiveError: LocalizedError, Equatable {
     case unsupportedVersion(Int)
     case duplicateDeckIdentifier
     case duplicateCardIdentifier
+    case duplicateTombstone
     case invalidSystemDeckCount
     case cardReferencesMissingDeck
+    case tombstoneReferencesLiveRecord
     case emptyDeckName
     case emptyCardContent
     case duplicateDeckName(String)
@@ -206,10 +273,14 @@ enum MnemeArchiveError: LocalizedError, Equatable {
             return "导入文件中存在重复的卡组标识。"
         case .duplicateCardIdentifier:
             return "导入文件中存在重复的卡片标识。"
+        case .duplicateTombstone:
+            return "导入文件中存在重复的删除记录。"
         case .invalidSystemDeckCount:
             return "导入文件必须包含且只能包含一个未分类卡组。"
         case .cardReferencesMissingDeck:
             return "导入文件中有卡片指向不存在的卡组。"
+        case .tombstoneReferencesLiveRecord:
+            return "导入文件中的删除记录与现有记录冲突。"
         case .emptyDeckName:
             return "导入文件中有名称为空的卡组。"
         case .emptyCardContent:

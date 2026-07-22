@@ -41,16 +41,31 @@ private struct TransferNotice: Identifiable {
     let message: String
 }
 
+private enum FileImportKind {
+    case archive
+    case cardBatch
+
+    var allowedContentTypes: [UTType] {
+        switch self {
+        case .archive:
+            [.mnemeArchive]
+        case .cardBatch:
+            [.json]
+        }
+    }
+}
+
 struct DataTransferView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query(sort: [SortDescriptor(\Deck.sortOrder), SortDescriptor(\Deck.createdAt)]) private var decks: [Deck]
     @Query(sort: [SortDescriptor(\MemoryCard.createdAt)]) private var cards: [MemoryCard]
+    @Query(sort: [SortDescriptor(\SyncTombstone.deletedAt)]) private var tombstones: [SyncTombstone]
 
     @State private var exportDocument: MnemeArchiveDocument?
     @State private var showsExporter = false
-    @State private var showsArchiveImporter = false
-    @State private var showsCardBatchImporter = false
+    @State private var fileImportKind = FileImportKind.archive
+    @State private var showsFileImporter = false
     @State private var pendingImportSheet: PendingImportSheet?
     @State private var notice: TransferNotice?
     @State private var isReadingArchive = false
@@ -74,7 +89,7 @@ struct DataTransferView: View {
 
                 Section {
                     Button {
-                        showsArchiveImporter = true
+                        beginFileImport(.archive)
                     } label: {
                         Label("选择 Mneme 文件", systemImage: "square.and.arrow.down")
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -97,7 +112,7 @@ struct DataTransferView: View {
 
                 Section {
                     Button {
-                        showsCardBatchImporter = true
+                        beginFileImport(.cardBatch)
                     } label: {
                         Label("选择问答 JSON", systemImage: "doc.badge.plus")
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -151,16 +166,10 @@ struct DataTransferView: View {
             exportDocument = nil
         }
         .fileImporter(
-            isPresented: $showsArchiveImporter,
-            allowedContentTypes: [.mnemeArchive],
+            isPresented: $showsFileImporter,
+            allowedContentTypes: fileImportKind.allowedContentTypes,
             allowsMultipleSelection: false,
-            onCompletion: readArchiveImport
-        )
-        .fileImporter(
-            isPresented: $showsCardBatchImporter,
-            allowedContentTypes: [.json],
-            allowsMultipleSelection: false,
-            onCompletion: readCardBatchImport
+            onCompletion: handleFileImport
         )
         .sheet(item: $pendingImportSheet) { sheet in
             switch sheet {
@@ -220,11 +229,29 @@ struct DataTransferView: View {
 
     private func prepareExport() {
         do {
-            let archive = try MnemeArchiveService.makeArchive(decks: decks, cards: cards)
+            let archive = try MnemeArchiveService.makeArchive(
+                decks: decks,
+                cards: cards,
+                tombstones: tombstones
+            )
             exportDocument = MnemeArchiveDocument(archive: archive)
             showsExporter = true
         } catch {
             notice = TransferNotice(title: "无法导出", message: error.localizedDescription)
+        }
+    }
+
+    private func beginFileImport(_ kind: FileImportKind) {
+        fileImportKind = kind
+        showsFileImporter = true
+    }
+
+    private func handleFileImport(_ result: Result<[URL], Error>) {
+        switch fileImportKind {
+        case .archive:
+            readArchiveImport(result)
+        case .cardBatch:
+            readCardBatchImport(result)
         }
     }
 

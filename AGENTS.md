@@ -35,4 +35,4 @@ xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' 
 xcodebuild -project Mneme.xcodeproj -scheme Mneme -destination 'platform=macOS' test
 ```
 
-每次有意义的改动后更新 `docs/working.md`；范围、设计或测试策略变化时，同步更新对应文档。
+每次有意义的改动后更新 `docs/working.md`，仅记录范围、设计决策和实现说明，不在其中记录构建、测试或手动验证结果；范围、设计或测试策略变化时，同步更新对应文档。

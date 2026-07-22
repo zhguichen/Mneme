@@ -62,6 +62,13 @@ struct CardListColumn: View {
             switch scope {
             case .allCards:
                 _cards = Query(sort: sort)
+            case .favorites:
+                _cards = Query(
+                    filter: #Predicate<MemoryCard> { card in
+                        card.isFavorite
+                    },
+                    sort: sort
+                )
             case let .deck(deckID):
                 _cards = Query(
                     filter: #Predicate<MemoryCard> { card in
@@ -114,7 +121,7 @@ struct CardListColumn: View {
                             isSelected: selectedCardID == card.id,
                             isSelectionMode: isSelectionMode,
                             isMarkedForBatch: selectedCardIDs.contains(card.id),
-                            showsDeckName: !searchText.isEmpty || scope == .allCards,
+                            showsDeckName: !searchText.isEmpty || scope == .allCards || scope == .favorites,
                             decks: decks,
                             onSelect: { handleCardSelection(card.id) },
                             onMove: { onMoveCard(card.id, $0) },
@@ -383,12 +390,20 @@ private struct CardListEmptyState: View {
         if isSearching {
             return "没有找到相关卡片"
         }
-        return "这个卡组还没有卡片"
+        switch scope {
+        case .favorites:
+            return "还没有收藏的卡片"
+        case .allCards, .deck:
+            return "这个卡组还没有卡片"
+        }
     }
 
     private var emptyMessage: String {
         if isSearching {
             return "换一个关键词试试。"
+        }
+        if scope == .favorites {
+            return "在学习时收藏较难的卡片，然后集中学习。"
         }
         return "创建第一张卡片，然后开始学习。"
     }
@@ -435,6 +450,13 @@ private struct CardListRow: View {
 
                 Spacer(minLength: 8)
 
+                if card.isFavorite {
+                    Image(systemName: "star.fill")
+                        .font(.caption)
+                        .foregroundStyle(.yellow)
+                        .accessibilityLabel("已收藏")
+                }
+
                 if !isSelectionMode {
                     Image(systemName: "chevron.forward")
                         .font(.caption.weight(.semibold))
@@ -474,7 +496,7 @@ private struct CardListRow: View {
 
             Button("删除", systemImage: "trash", role: .destructive, action: onDelete)
         }
-        .accessibilityLabel(showsDeckName ? "\(card.question)，卡组 \(card.deck.name)" : card.question)
+        .accessibilityLabel(accessibilityTitle)
         .accessibilityHint(isSelectionMode ? "切换批量选择状态" : "打开卡片详情")
         .accessibilityAddTraits(accessibilityTraits)
     }
@@ -501,6 +523,14 @@ private struct CardListRow: View {
 
     private var accessibilityTraits: AccessibilityTraits {
         isSelected || isMarkedForBatch ? .isSelected : []
+    }
+
+    private var accessibilityTitle: String {
+        let favoriteText = card.isFavorite ? "，已收藏" : ""
+        if showsDeckName {
+            return "\(card.question)，卡组 \(card.deck.name)\(favoriteText)"
+        }
+        return "\(card.question)\(favoriteText)"
     }
 }
 

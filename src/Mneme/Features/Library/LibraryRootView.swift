@@ -8,6 +8,7 @@ struct LibraryRootView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: [SortDescriptor(\Deck.sortOrder), SortDescriptor(\Deck.createdAt)]) private var decks: [Deck]
     @Query(sort: [SortDescriptor(\MemoryCard.updatedAt, order: .reverse)]) private var allCards: [MemoryCard]
+    @Query(sort: [SortDescriptor(\SyncTombstone.deletedAt)]) private var syncTombstones: [SyncTombstone]
 
     @State private var selectedScope: LibraryScope = .allCards
     @State private var selectedCardID: UUID?
@@ -24,6 +25,9 @@ struct LibraryRootView: View {
     @State private var cardPendingDeletion: UUID?
     @State private var cardIDsPendingBatchDeletion: [UUID] = []
     @State private var persistenceError: String?
+    @State private var isSyncing = false
+    @State private var syncSuccessMessage: String?
+    @State private var syncError: String?
     @State private var studySetupRequest: StudySetupRequest?
     @State private var studyPresentation: StudyPresentation?
     @State private var preferredCompactColumn: NavigationSplitViewColumn = .sidebar
@@ -50,8 +54,11 @@ struct LibraryRootView: View {
         NavigationSplitView(preferredCompactColumn: $preferredCompactColumn) {
             LibrarySidebar(
                 decks: decks,
+                favoriteCount: allCards.filter(\.isFavorite).count,
                 selectedScope: selectedScope,
+                isSyncing: isSyncing,
                 onSelectScope: { requestNavigation(.selectScope($0)) },
+                onSync: synchronizeLibrary,
                 onCreateDeck: { deckEditorRequest = .create },
                 onRenameDeck: { deck in deckEditorRequest = .rename(deck) },
                 onDeleteDeck: requestDeckDeletion,
@@ -66,6 +73,21 @@ struct LibraryRootView: View {
         }
         .navigationSplitViewStyle(.balanced)
         .toolbar {
+#if os(macOS)
+            ToolbarItem(placement: .secondaryAction) {
+                Button(action: synchronizeLibrary) {
+                    if isSyncing {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Label("同步", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                }
+                .disabled(isSyncing)
+                .accessibilityLabel(isSyncing ? "正在同步" : "同步手机和电脑资料库")
+                .accessibilityHint("连接云服务器并合并已保存的资料库内容")
+            }
+#endif
             ToolbarItem(placement: .secondaryAction) {
                 DataTransferToolbarButton(defaultDeckID: defaultDeckID)
             }
@@ -166,6 +188,24 @@ struct LibraryRootView: View {
             }
         } message: {
             Text(persistenceError ?? "")
+        }
+        .alert("同步完成", isPresented: syncSuccessBinding) {
+            Button("好") {
+                syncSuccessMessage = nil
+            }
+        } message: {
+            Text(syncSuccessMessage ?? "")
+        }
+        .alert("同步失败", isPresented: syncErrorBinding) {
+            Button("重试") {
+                syncError = nil
+                synchronizeLibrary()
+            }
+            Button("取消", role: .cancel) {
+                syncError = nil
+            }
+        } message: {
+            Text(syncError ?? "")
         }
     }
 
@@ -309,6 +349,28 @@ struct LibraryRootView: View {
         )
     }
 
+    private var syncSuccessBinding: Binding<Bool> {
+        Binding(
+            get: { syncSuccessMessage != nil },
+            set: { isPresented in
+                if !isPresented {
+                    syncSuccessMessage = nil
+                }
+            }
+        )
+    }
+
+    private var syncErrorBinding: Binding<Bool> {
+        Binding(
+            get: { syncError != nil },
+            set: { isPresented in
+                if !isPresented {
+                    syncError = nil
+                }
+            }
+        )
+    }
+
     private var deckDeletionMessage: String {
         guard let deckID = deckPendingDeletion,
               let deck = decks.first(where: { $0.id == deckID }) else {
@@ -438,7 +500,9 @@ struct LibraryRootView: View {
                 selectedCard.answer != normalizedDraft.answer
             selectedCard.question = normalizedDraft.question
             selectedCard.answer = normalizedDraft.answer
-            selectedCard.deck = deck
+            if selectedCard.deck.id != deck.id {
+                selectedCard.move(to: deck)
+            }
             if contentChanged {
                 selectedCard.updatedAt = .now
             }
@@ -515,9 +579,32 @@ struct LibraryRootView: View {
             return
         }
 
+        let deletedAt = Date.now
+        do {
+            try MnemeArchiveService.recordDeletion(
+                of: .deck,
+                recordID: deck.id,
+                at: deletedAt,
+                in: modelContext
+            )
+            if !retainingCards {
+                for card in deck.cards {
+                    try MnemeArchiveService.recordDeletion(
+                        of: .card,
+                        recordID: card.id,
+                        at: deletedAt,
+                        in: modelContext
+                    )
+                }
+            }
+        } catch {
+            persistenceError = error.localizedDescription
+            return
+        }
+
         if retainingCards {
             for card in deck.cards {
-                card.move(to: systemDeck)
+                card.move(to: systemDeck, now: deletedAt)
             }
         } else {
             for card in deck.cards {
@@ -602,6 +689,16 @@ struct LibraryRootView: View {
         guard let card = allCards.first(where: { $0.id == cardID }) else {
             return
         }
+        do {
+            try MnemeArchiveService.recordDeletion(
+                of: .card,
+                recordID: card.id,
+                in: modelContext
+            )
+        } catch {
+            persistenceError = error.localizedDescription
+            return
+        }
         modelContext.delete(card)
         guard saveChanges() else {
             return
@@ -616,6 +713,21 @@ struct LibraryRootView: View {
         let cardIDSet = Set(cardIDs)
         let cardsToDelete = allCards.filter { cardIDSet.contains($0.id) }
         guard !cardsToDelete.isEmpty else {
+            return
+        }
+
+        let deletedAt = Date.now
+        do {
+            for card in cardsToDelete {
+                try MnemeArchiveService.recordDeletion(
+                    of: .card,
+                    recordID: card.id,
+                    at: deletedAt,
+                    in: modelContext
+                )
+            }
+        } catch {
+            persistenceError = error.localizedDescription
             return
         }
 
@@ -639,6 +751,9 @@ struct LibraryRootView: View {
         switch scope {
         case .allCards:
             return
+        case .favorites:
+            cards = cardSortOption.sorted(allCards.filter(\.isFavorite))
+            title = "收藏"
         case let .deck(deckID):
             guard let deck = decks.first(where: { $0.id == deckID }) else {
                 return
@@ -654,7 +769,12 @@ struct LibraryRootView: View {
         studySetupRequest = StudySetupRequest(
             title: title,
             cards: cards.map {
-                ReviewCardSnapshot(cardID: $0.id, question: $0.question, answer: $0.answer)
+                ReviewCardSnapshot(
+                    cardID: $0.id,
+                    question: $0.question,
+                    answer: $0.answer,
+                    isFavorite: $0.isFavorite
+                )
             }
         )
     }
@@ -678,6 +798,50 @@ struct LibraryRootView: View {
         }
     }
 
+    private func synchronizeLibrary() {
+        guard !isSyncing else {
+            return
+        }
+        guard !hasUnsavedChanges else {
+            syncError = "当前卡片有尚未保存的修改。请先保存或放弃修改，再重新同步。"
+            return
+        }
+
+        isSyncing = true
+        Task {
+            do {
+                let result = try await MnemeSyncService.synchronize(
+                    decks: decks,
+                    cards: allCards,
+                    tombstones: syncTombstones,
+                    in: modelContext
+                )
+                try repairSelectionAfterSync()
+                syncSuccessMessage = "云端同步完成。\(result.summary)"
+            } catch {
+                syncError = error.localizedDescription
+            }
+            isSyncing = false
+        }
+    }
+
+    private func repairSelectionAfterSync() throws {
+        let synchronizedDecks = try modelContext.fetch(FetchDescriptor<Deck>())
+        let synchronizedCards = try modelContext.fetch(FetchDescriptor<MemoryCard>())
+        let availableDeckIDs = Set(synchronizedDecks.map(\.id))
+        let availableCardIDs = Set(synchronizedCards.map(\.id))
+
+        if case let .deck(deckID) = selectedScope, !availableDeckIDs.contains(deckID) {
+            selectedScope = .allCards
+            selectedCardID = nil
+            editorMode = .none
+        }
+        if let selectedCardID, !availableCardIDs.contains(selectedCardID) {
+            self.selectedCardID = nil
+            editorMode = .none
+        }
+    }
+
     private var studyTransitionAnimation: Animation? {
         accessibilityReduceMotion ? nil : .easeInOut(duration: 0.22)
     }
@@ -697,6 +861,8 @@ struct LibraryRootView: View {
         switch scope {
         case .allCards:
             return "全部卡片"
+        case .favorites:
+            return "收藏"
         case let .deck(deckID):
             return decks.first(where: { $0.id == deckID })?.name ?? "卡组"
         }

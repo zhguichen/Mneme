@@ -160,6 +160,23 @@ final class ReviewSessionTests: XCTestCase {
         XCTAssertEqual(session.currentCard, edited)
     }
 
+    func testLearningSessionsUpdateFavoriteState() {
+        let card = ReviewCardSnapshot(
+            cardID: UUID(),
+            question: "问题",
+            answer: "答案",
+            isFavorite: false
+        )
+        var selfReviewSession = ReviewSession(cards: [card], shuffle: false)
+        var automaticMemorySession = AutomaticMemorySession(cards: [card])
+
+        selfReviewSession.updateFavorite(for: card.id, isFavorite: true)
+        automaticMemorySession.updateFavorite(for: card.id, isFavorite: true)
+
+        XCTAssertEqual(selfReviewSession.currentItem?.card.isFavorite, true)
+        XCTAssertEqual(automaticMemorySession.currentCard?.isFavorite, true)
+    }
+
     func testStudyPreferencesPersistExplicitConfiguration() {
         let suiteName = "MnemeTests.\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suiteName) else {

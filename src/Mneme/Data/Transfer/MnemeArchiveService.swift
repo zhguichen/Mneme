@@ -22,9 +22,15 @@ enum MnemeArchiveService {
     static func makeArchive(
         decks: [Deck],
         cards: [MemoryCard],
+        tombstones: [SyncTombstone] = [],
         exportedAt: Date = .now
     ) throws -> MnemeArchive {
-        let archive = MnemeArchive(decks: decks, cards: cards, exportedAt: exportedAt)
+        let archive = MnemeArchive(
+            decks: decks,
+            cards: cards,
+            tombstones: tombstones,
+            exportedAt: exportedAt
+        )
         try archive.validate()
         return archive
     }
@@ -36,11 +42,41 @@ enum MnemeArchiveService {
     ) throws -> MnemeImportResult {
         try archive.validate()
 
-        switch mode {
-        case .merge:
-            return try merge(archive, into: context)
-        case .replace:
-            return try replaceLibrary(with: archive, in: context)
+        do {
+            switch mode {
+            case .merge:
+                return try merge(archive, into: context)
+            case .replace:
+                return try replaceLibrary(with: archive, in: context)
+            }
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    static func recordDeletion(
+        of entityKind: SyncEntityKind,
+        recordID: UUID,
+        at deletedAt: Date = .now,
+        in context: ModelContext
+    ) throws {
+        let key = SyncTombstone.key(for: entityKind, recordID: recordID)
+        let descriptor = FetchDescriptor<SyncTombstone>(
+            predicate: #Predicate { $0.key == key }
+        )
+        if let existing = try context.fetch(descriptor).first {
+            if deletedAt > existing.deletedAt {
+                existing.deletedAt = deletedAt
+            }
+        } else {
+            context.insert(
+                SyncTombstone(
+                    entityKind: entityKind,
+                    recordID: recordID,
+                    deletedAt: deletedAt
+                )
+            )
         }
     }
 
@@ -50,8 +86,22 @@ enum MnemeArchiveService {
     ) throws -> MnemeImportResult {
         let localDecks = try context.fetch(FetchDescriptor<Deck>())
         let localCards = try context.fetch(FetchDescriptor<MemoryCard>())
+        let localTombstones = try context.fetch(FetchDescriptor<SyncTombstone>())
         try validateLocalLibrary(decks: localDecks, cards: localCards)
-        try validateMergedDeckNames(archive: archive, localDecks: localDecks)
+
+        let deletedDeckIDs = Set(
+            localTombstones.filter { $0.entityKind == .deck }.map(\.recordID) +
+                archive.deletionRecords.filter { $0.entityKind == .deck }.map(\.recordID)
+        )
+        let deletedCardIDs = Set(
+            localTombstones.filter { $0.entityKind == .card }.map(\.recordID) +
+                archive.deletionRecords.filter { $0.entityKind == .card }.map(\.recordID)
+        )
+        try validateMergedDeckNames(
+            archive: archive,
+            localDecks: localDecks,
+            deletedDeckIDs: deletedDeckIDs
+        )
 
         guard let archiveSystemDeck = archive.decks.first(where: \.isSystemDeck) else {
             throw MnemeArchiveError.invalidSystemDeckCount
@@ -85,7 +135,7 @@ enum MnemeArchiveService {
             archiveSystemDeck.id: destinationSystemDeck
         ]
 
-        for record in archive.decks where !record.isSystemDeck {
+        for record in archive.decks where !record.isSystemDeck && !deletedDeckIDs.contains(record.id) {
             if let localDeck = localDecksByID[record.id] {
                 guard !localDeck.isSystemDeck else {
                     throw MnemeArchiveError.deckIdentityConflict
@@ -107,7 +157,7 @@ enum MnemeArchiveService {
         }
 
         var localCardsByID = Dictionary(uniqueKeysWithValues: localCards.map { ($0.id, $0) })
-        for record in archive.cards {
+        for record in archive.cards where !deletedCardIDs.contains(record.id) {
             guard let destinationDeck = destinationDecksByArchiveID[record.deckID] else {
                 throw MnemeArchiveError.cardReferencesMissingDeck
             }
@@ -133,6 +183,14 @@ enum MnemeArchiveService {
                     changed = true
                 }
 
+                if let importedFavorite = record.isFavorite,
+                   let importedFavoriteDate = record.favoriteUpdatedAt,
+                   importedFavoriteDate > (localCard.favoriteUpdatedAt ?? .distantPast) {
+                    localCard.isFavorite = importedFavorite
+                    localCard.favoriteUpdatedAt = importedFavoriteDate
+                    changed = true
+                }
+
                 if changed {
                     updatedCards += 1
                 }
@@ -143,6 +201,9 @@ enum MnemeArchiveService {
                 insertedCards += 1
             }
         }
+
+        try mergeTombstones(archive.deletionRecords, into: context)
+        try applyRecordedDeletions(in: context)
 
         do {
             try context.save()
@@ -165,11 +226,15 @@ enum MnemeArchiveService {
     ) throws -> MnemeImportResult {
         let localCards = try context.fetch(FetchDescriptor<MemoryCard>())
         let localDecks = try context.fetch(FetchDescriptor<Deck>())
+        let localTombstones = try context.fetch(FetchDescriptor<SyncTombstone>())
         for card in localCards {
             context.delete(card)
         }
         for deck in localDecks {
             context.delete(deck)
+        }
+        for tombstone in localTombstones {
+            context.delete(tombstone)
         }
 
         var decksByID: [UUID: Deck] = [:]
@@ -185,6 +250,7 @@ enum MnemeArchiveService {
             }
             context.insert(makeCard(from: record, deck: deck))
         }
+        try mergeTombstones(archive.deletionRecords, into: context)
 
         do {
             try context.save()
@@ -213,15 +279,16 @@ enum MnemeArchiveService {
 
     private static func validateMergedDeckNames(
         archive: MnemeArchive,
-        localDecks: [Deck]
+        localDecks: [Deck],
+        deletedDeckIDs: Set<UUID>
     ) throws {
         var finalNamesByID = Dictionary(
             uniqueKeysWithValues: localDecks
-                .filter { !$0.isSystemDeck }
+                .filter { !$0.isSystemDeck && !deletedDeckIDs.contains($0.id) }
                 .map { ($0.id, ($0.name, $0.updatedAt)) }
         )
 
-        for record in archive.decks where !record.isSystemDeck {
+        for record in archive.decks where !record.isSystemDeck && !deletedDeckIDs.contains(record.id) {
             if let existing = finalNamesByID[record.id] {
                 if record.updatedAt > existing.1 {
                     finalNamesByID[record.id] = (record.name, record.updatedAt)
@@ -238,6 +305,59 @@ enum MnemeArchiveService {
                 throw MnemeArchiveError.mergeDeckNameConflict(value.0)
             }
             identifiersByName[normalizedName] = identifier
+        }
+    }
+
+    private static func mergeTombstones(
+        _ records: [MnemeArchive.TombstoneRecord],
+        into context: ModelContext
+    ) throws {
+        let localTombstones = try context.fetch(FetchDescriptor<SyncTombstone>())
+        var localByKey = Dictionary(uniqueKeysWithValues: localTombstones.map { ($0.key, $0) })
+        for record in records {
+            if let local = localByKey[record.key] {
+                if record.deletedAt > local.deletedAt {
+                    local.deletedAt = record.deletedAt
+                }
+            } else {
+                let tombstone = SyncTombstone(
+                    entityKind: record.entityKind,
+                    recordID: record.recordID,
+                    deletedAt: record.deletedAt
+                )
+                context.insert(tombstone)
+                localByKey[record.key] = tombstone
+            }
+        }
+    }
+
+    private static func applyRecordedDeletions(in context: ModelContext) throws {
+        let tombstones = try context.fetch(FetchDescriptor<SyncTombstone>())
+        let deletedCardIDs = Set(tombstones.filter { $0.entityKind == .card }.map(\.recordID))
+        let deletedDeckDates = Dictionary(
+            uniqueKeysWithValues: tombstones
+                .filter { $0.entityKind == .deck }
+                .map { ($0.recordID, $0.deletedAt) }
+        )
+
+        let cards = try context.fetch(FetchDescriptor<MemoryCard>())
+        for card in cards where deletedCardIDs.contains(card.id) {
+            context.delete(card)
+        }
+
+        let decks = try context.fetch(FetchDescriptor<Deck>())
+        guard let systemDeck = decks.first(where: \.isSystemDeck) else {
+            throw MnemeArchiveError.localLibraryHasInvalidSystemDeckCount
+        }
+        for deck in decks where !deck.isSystemDeck {
+            guard let deletedAt = deletedDeckDates[deck.id] else {
+                continue
+            }
+            for card in deck.cards where !deletedCardIDs.contains(card.id) {
+                let placementDate = max(card.placementUpdatedAt ?? card.createdAt, deletedAt)
+                card.move(to: systemDeck, now: placementDate)
+            }
+            context.delete(deck)
         }
     }
 
@@ -267,6 +387,10 @@ enum MnemeArchiveService {
         card.updatedAt = record.updatedAt
         card.placementUpdatedAt = record.placementUpdatedAt
         card.lastReviewedAt = record.lastReviewedAt
+        if let isFavorite = record.isFavorite {
+            card.isFavorite = isFavorite
+            card.favoriteUpdatedAt = record.favoriteUpdatedAt
+        }
         return card
     }
 }

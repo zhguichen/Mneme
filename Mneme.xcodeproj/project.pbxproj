@@ -37,6 +37,8 @@
 		319A0030000000000000001D /* CardBatchImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000020 /* CardBatchImport.swift */; };
 		319A0030000000000000001E /* CardBatchImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000021 /* CardBatchImportView.swift */; };
 		319A0030000000000000001F /* CardBatchImportTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000022 /* CardBatchImportTests.swift */; };
+		319A00300000000000000020 /* SyncTombstone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000023 /* SyncTombstone.swift */; };
+		319A00300000000000000021 /* MnemeSyncClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000024 /* MnemeSyncClient.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -85,6 +87,8 @@
 		319A00100000000000000020 /* CardBatchImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardBatchImport.swift; sourceTree = "<group>"; };
 		319A00100000000000000021 /* CardBatchImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardBatchImportView.swift; sourceTree = "<group>"; };
 		319A00100000000000000022 /* CardBatchImportTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardBatchImportTests.swift; sourceTree = "<group>"; };
+		319A00100000000000000023 /* SyncTombstone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncTombstone.swift; sourceTree = "<group>"; };
+		319A00100000000000000024 /* MnemeSyncClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MnemeSyncClient.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -161,6 +165,7 @@
 				319A0005000000000000000C /* Persistence */,
 				319A00050000000000000012 /* Preferences */,
 				319A00050000000000000013 /* Transfer */,
+				319A00050000000000000014 /* Sync */,
 				319A0005000000000000000D /* Repositories */,
 			);
 			path = Data;
@@ -206,6 +211,7 @@
 			children = (
 				319A00100000000000000003 /* Deck.swift */,
 				319A00100000000000000004 /* MemoryCard.swift */,
+				319A00100000000000000023 /* SyncTombstone.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -290,6 +296,14 @@
 				319A0010000000000000001C /* MnemeArchiveService.swift */,
 			);
 			path = Transfer;
+			sourceTree = "<group>";
+		};
+		319A00050000000000000014 /* Sync */ = {
+			isa = PBXGroup;
+			children = (
+				319A00100000000000000024 /* MnemeSyncClient.swift */,
+			);
+			path = Sync;
 			sourceTree = "<group>";
 		};
 		319A00060000000000000001 /* tests */ = {
@@ -426,6 +440,7 @@
 				319A00300000000000000010 /* ApplicationDelegate.swift in Sources */,
 				319A00300000000000000003 /* Deck.swift in Sources */,
 				319A00300000000000000004 /* MemoryCard.swift in Sources */,
+				319A00300000000000000020 /* SyncTombstone.swift in Sources */,
 				319A00300000000000000006 /* ReviewSession.swift in Sources */,
 				319A00300000000000000007 /* MnemeModelContainer.swift in Sources */,
 				319A00300000000000000016 /* StudyPreferences.swift in Sources */,
@@ -433,6 +448,7 @@
 				319A00300000000000000019 /* MnemeArchiveDocument.swift in Sources */,
 				319A0030000000000000001A /* MnemeArchiveService.swift in Sources */,
 				319A0030000000000000001D /* CardBatchImport.swift in Sources */,
+				319A00300000000000000021 /* MnemeSyncClient.swift in Sources */,
 				319A00300000000000000008 /* LibraryRootView.swift in Sources */,
 				319A00300000000000000011 /* LibraryTypes.swift in Sources */,
 				319A00300000000000000012 /* LibrarySidebar.swift in Sources */,

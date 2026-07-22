@@ -36,18 +36,20 @@ struct ReviewFlowView: View {
                     presentation: presentation,
                     onExit: onExit,
                     onCardCompleted: recordCompletion,
-                    onCardEdited: saveCardEdit
+                    onCardEdited: saveCardEdit,
+                    onFavoriteChanged: saveFavoriteChange
                 )
             case .automaticMemory:
                 AutomaticMemoryFlowView(
                     presentation: presentation,
                     onExit: onExit,
                     onCardCompleted: recordCompletion,
-                    onCardEdited: saveCardEdit
+                    onCardEdited: saveCardEdit,
+                    onFavoriteChanged: saveFavoriteChange
                 )
             }
         }
-        .alert("无法保存上次复习日期", isPresented: $showsPersistenceError) {
+        .alert("无法保存卡片更改", isPresented: $showsPersistenceError) {
             Button("好") {
                 persistenceError = ""
             }
@@ -101,6 +103,29 @@ struct ReviewFlowView: View {
             throw error
         }
     }
+
+    private func saveFavoriteChange(for cardID: UUID, isFavorite: Bool) -> Bool {
+        guard let card = persistedCards.first(where: { $0.id == cardID }) else {
+            persistenceError = "找不到需要更新收藏状态的卡片。"
+            showsPersistenceError = true
+            return false
+        }
+
+        let previousValue = card.isFavorite
+        let previousDate = card.favoriteUpdatedAt
+        card.setFavorite(isFavorite)
+
+        do {
+            try modelContext.save()
+            return true
+        } catch {
+            card.isFavorite = previousValue
+            card.favoriteUpdatedAt = previousDate
+            persistenceError = error.localizedDescription
+            showsPersistenceError = true
+            return false
+        }
+    }
 }
 
 private enum ReviewPersistenceError: LocalizedError {
@@ -135,17 +160,20 @@ private struct SelfReviewFlowView: View {
     let onExit: () -> Void
     let onCardCompleted: (UUID) -> Bool
     let onCardEdited: (ReviewCardSnapshot) throws -> Void
+    let onFavoriteChanged: (UUID, Bool) -> Bool
 
     init(
         presentation: StudyPresentation,
         onExit: @escaping () -> Void,
         onCardCompleted: @escaping (UUID) -> Bool,
-        onCardEdited: @escaping (ReviewCardSnapshot) throws -> Void
+        onCardEdited: @escaping (ReviewCardSnapshot) throws -> Void,
+        onFavoriteChanged: @escaping (UUID, Bool) -> Bool
     ) {
         self.presentation = presentation
         self.onExit = onExit
         self.onCardCompleted = onCardCompleted
         self.onCardEdited = onCardEdited
+        self.onFavoriteChanged = onFavoriteChanged
         _session = State(
             initialValue: ReviewSession(
                 cards: presentation.cards,
@@ -171,6 +199,7 @@ private struct SelfReviewFlowView: View {
                     canReturnToPreviousCard: session.canReturnToPreviousCard,
                     onPreviousCard: returnToPreviousCard,
                     onEditCard: { editingCard = item.card },
+                    onFavoriteChange: { setFavorite(for: item.card, isFavorite: $0) },
                     onExit: { showsExitConfirmation = true }
                 ) {
                     SelfReviewActionBar(
@@ -273,6 +302,13 @@ private struct SelfReviewFlowView: View {
         try onCardEdited(card)
         session.updateCard(card)
     }
+
+    private func setFavorite(for card: ReviewCardSnapshot, isFavorite: Bool) {
+        guard onFavoriteChanged(card.id, isFavorite) else {
+            return
+        }
+        session.updateFavorite(for: card.id, isFavorite: isFavorite)
+    }
 }
 
 private struct AutomaticMemoryFlowView: View {
@@ -295,17 +331,20 @@ private struct AutomaticMemoryFlowView: View {
     let onExit: () -> Void
     let onCardCompleted: (UUID) -> Bool
     let onCardEdited: (ReviewCardSnapshot) throws -> Void
+    let onFavoriteChanged: (UUID, Bool) -> Bool
 
     init(
         presentation: StudyPresentation,
         onExit: @escaping () -> Void,
         onCardCompleted: @escaping (UUID) -> Bool,
-        onCardEdited: @escaping (ReviewCardSnapshot) throws -> Void
+        onCardEdited: @escaping (ReviewCardSnapshot) throws -> Void,
+        onFavoriteChanged: @escaping (UUID, Bool) -> Bool
     ) {
         self.presentation = presentation
         self.onExit = onExit
         self.onCardCompleted = onCardCompleted
         self.onCardEdited = onCardEdited
+        self.onFavoriteChanged = onFavoriteChanged
         _session = State(initialValue: AutomaticMemorySession(cards: presentation.cards))
         _remainingDuration = State(
             initialValue: .seconds(presentation.configuration.questionDuration)
@@ -329,6 +368,7 @@ private struct AutomaticMemoryFlowView: View {
                     canReturnToPreviousCard: session.canReturnToPreviousCard,
                     onPreviousCard: returnToPreviousCard,
                     onEditCard: { requestEdit(card) },
+                    onFavoriteChange: { setFavorite(for: card, isFavorite: $0) },
                     onExit: requestExit
                 ) {
                     AutomaticMemoryActionBar(
@@ -525,6 +565,13 @@ private struct AutomaticMemoryFlowView: View {
         session.updateCard(card)
     }
 
+    private func setFavorite(for card: ReviewCardSnapshot, isFavorite: Bool) {
+        guard onFavoriteChanged(card.id, isFavorite) else {
+            return
+        }
+        session.updateFavorite(for: card.id, isFavorite: isFavorite)
+    }
+
     private func finishEditing() {
         guard resumesAfterEditing else {
             return
@@ -542,6 +589,7 @@ private struct StudyCardView<Actions: View>: View {
     let canReturnToPreviousCard: Bool
     let onPreviousCard: () -> Void
     let onEditCard: () -> Void
+    let onFavoriteChange: (Bool) -> Void
     let onExit: () -> Void
     @ViewBuilder let actions: Actions
 
@@ -553,6 +601,7 @@ private struct StudyCardView<Actions: View>: View {
         canReturnToPreviousCard: Bool,
         onPreviousCard: @escaping () -> Void,
         onEditCard: @escaping () -> Void,
+        onFavoriteChange: @escaping (Bool) -> Void,
         onExit: @escaping () -> Void,
         @ViewBuilder actions: () -> Actions
     ) {
@@ -563,6 +612,7 @@ private struct StudyCardView<Actions: View>: View {
         self.canReturnToPreviousCard = canReturnToPreviousCard
         self.onPreviousCard = onPreviousCard
         self.onEditCard = onEditCard
+        self.onFavoriteChange = onFavoriteChange
         self.onExit = onExit
         self.actions = actions()
     }
@@ -570,19 +620,6 @@ private struct StudyCardView<Actions: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button("上一卡片", systemImage: "chevron.left", action: onPreviousCard)
-                    .studyControlLabelStyle()
-                    .buttonStyle(.borderless)
-                    .disabled(!canReturnToPreviousCard)
-                    .accessibilityLabel("返回上一卡片")
-                    .studyPreviousKeyboardShortcut()
-
-                Button("编辑卡片", systemImage: "pencil", action: onEditCard)
-                    .studyControlLabelStyle()
-                    .buttonStyle(.borderless)
-                    .keyboardShortcut("e", modifiers: .command)
-                    .accessibilityLabel("编辑当前卡片")
-
                 Button("退出学习", systemImage: "xmark", action: onExit)
                     .studyControlLabelStyle()
                     .buttonStyle(.borderless)
@@ -590,7 +627,7 @@ private struct StudyCardView<Actions: View>: View {
 
                 Spacer()
 
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -599,6 +636,18 @@ private struct StudyCardView<Actions: View>: View {
                         .foregroundStyle(.secondary)
                         .accessibilityLabel("学习进度 \(progressText)")
                 }
+
+                Spacer()
+
+                Button(
+                    card.isFavorite ? "取消收藏" : "收藏",
+                    systemImage: card.isFavorite ? "star.fill" : "star"
+                ) {
+                    onFavoriteChange(!card.isFavorite)
+                }
+                .studyControlLabelStyle()
+                .buttonStyle(.borderless)
+                .accessibilityLabel(card.isFavorite ? "取消收藏当前卡片" : "收藏当前卡片")
             }
             .padding(.horizontal, StudyLayout.outerHorizontalPadding)
             .padding(.top, StudyLayout.topPadding)
@@ -632,7 +681,29 @@ private struct StudyCardView<Actions: View>: View {
 
             Spacer(minLength: 24)
 
-            actions
+            ZStack {
+                actions
+
+                HStack {
+                    Button("上一卡片", systemImage: "chevron.left", action: onPreviousCard)
+                        .studyControlLabelStyle()
+                        .buttonStyle(.borderless)
+                        .disabled(!canReturnToPreviousCard)
+                        .accessibilityLabel("返回上一卡片")
+                        .accessibilitySortPriority(1)
+                        .studyPreviousKeyboardShortcut()
+
+                    Spacer()
+
+                    Button("编辑卡片", systemImage: "pencil", action: onEditCard)
+                        .studyControlLabelStyle()
+                        .buttonStyle(.borderless)
+                        .keyboardShortcut("e", modifiers: .command)
+                        .accessibilityLabel("编辑当前卡片")
+                        .accessibilitySortPriority(-1)
+                }
+            }
+            .padding(.horizontal, StudyLayout.outerHorizontalPadding)
 
             Spacer(minLength: 34)
         }
@@ -742,7 +813,8 @@ private struct ReviewCardEditorSheet: View {
         let editedCard = ReviewCardSnapshot(
             cardID: card.id,
             question: normalizedQuestion,
-            answer: normalizedAnswer
+            answer: normalizedAnswer,
+            isFavorite: card.isFavorite
         )
         do {
             try onSave(editedCard)

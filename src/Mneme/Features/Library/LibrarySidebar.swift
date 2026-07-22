@@ -4,7 +4,10 @@ struct LibrarySidebar: View {
     let selectedScope: LibraryScope
     let systemDeck: Deck?
     let userDecks: [Deck]
+    let favoriteCount: Int
+    let isSyncing: Bool
     let onSelectScope: (LibraryScope) -> Void
+    let onSync: () -> Void
     let onCreateDeck: () -> Void
     let onRenameDeck: (Deck) -> Void
     let onDeleteDeck: (Deck) -> Void
@@ -14,8 +17,11 @@ struct LibrarySidebar: View {
 
     init(
         decks: [Deck],
+        favoriteCount: Int,
         selectedScope: LibraryScope,
+        isSyncing: Bool,
         onSelectScope: @escaping (LibraryScope) -> Void,
+        onSync: @escaping () -> Void,
         onCreateDeck: @escaping () -> Void,
         onRenameDeck: @escaping (Deck) -> Void,
         onDeleteDeck: @escaping (Deck) -> Void,
@@ -26,7 +32,10 @@ struct LibrarySidebar: View {
         self.selectedScope = selectedScope
         systemDeck = decks.first(where: { $0.isSystemDeck })
         userDecks = decks.filter { !$0.isSystemDeck }
+        self.favoriteCount = favoriteCount
+        self.isSyncing = isSyncing
         self.onSelectScope = onSelectScope
+        self.onSync = onSync
         self.onCreateDeck = onCreateDeck
         self.onRenameDeck = onRenameDeck
         self.onDeleteDeck = onDeleteDeck
@@ -44,6 +53,14 @@ struct LibrarySidebar: View {
                     count: nil,
                     isSelected: selectedScope == .allCards,
                     action: { onSelectScope(.allCards) }
+                )
+
+                SidebarRow(
+                    title: "收藏",
+                    systemImage: "star",
+                    count: favoriteCount,
+                    isSelected: selectedScope == .favorites,
+                    action: { onSelectScope(.favorites) }
                 )
             }
 
@@ -83,6 +100,23 @@ struct LibrarySidebar: View {
             }
 
 #if os(iOS)
+            Section("云同步") {
+                Button(action: onSync) {
+                    HStack(spacing: 12) {
+                        Label("同步手机和电脑", systemImage: "arrow.triangle.2.circlepath")
+                        Spacer(minLength: 12)
+                        if isSyncing {
+                            ProgressView()
+                                .controlSize(.small)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .disabled(isSyncing)
+                .accessibilityLabel(isSyncing ? "正在同步" : "同步手机和电脑资料库")
+                .accessibilityHint("连接云服务器并合并已保存的资料库内容")
+            }
+
             Section("资料库文件") {
                 DataTransferToolbarButton(defaultDeckID: defaultDeckID)
             }
@@ -95,7 +129,7 @@ struct LibrarySidebar: View {
         switch selectedScope {
         case let .deck(deckID):
             deckID
-        case .allCards:
+        case .allCards, .favorites:
             systemDeck?.id
         }
     }
