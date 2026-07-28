@@ -79,7 +79,12 @@ final class ReviewSessionTests: XCTestCase {
         var session = ReviewSession(cards: [first, second], shuffle: false)
 
         XCTAssertEqual(session.markRemembered(), first.id)
-        let edited = ReviewCardSnapshot(cardID: first.id, question: "新问题", answer: "新答案")
+        let edited = ReviewCardSnapshot(
+            cardID: first.id,
+            question: "新问题",
+            answer: "新答案",
+            deckName: first.deckName
+        )
         session.updateCard(edited)
 
         XCTAssertTrue(session.returnToPreviousCard())
@@ -92,7 +97,12 @@ final class ReviewSessionTests: XCTestCase {
         var session = ReviewSession(cards: [card], shuffle: false)
 
         XCTAssertEqual(session.markForgotten(), card.id)
-        let edited = ReviewCardSnapshot(cardID: card.id, question: "新问题", answer: "新答案")
+        let edited = ReviewCardSnapshot(
+            cardID: card.id,
+            question: "新问题",
+            answer: "新答案",
+            deckName: card.deckName
+        )
         session.updateCard(edited)
 
         XCTAssertEqual(session.currentItem?.card, edited)
@@ -153,7 +163,12 @@ final class ReviewSessionTests: XCTestCase {
     func testAutomaticMemoryUpdatesEditedCard() {
         let card = snapshot(question: "旧问题")
         var session = AutomaticMemorySession(cards: [card])
-        let edited = ReviewCardSnapshot(cardID: card.id, question: "新问题", answer: "新答案")
+        let edited = ReviewCardSnapshot(
+            cardID: card.id,
+            question: "新问题",
+            answer: "新答案",
+            deckName: card.deckName
+        )
 
         session.updateCard(edited)
 
@@ -165,6 +180,7 @@ final class ReviewSessionTests: XCTestCase {
             cardID: UUID(),
             question: "问题",
             answer: "答案",
+            deckName: "收藏卡组",
             isFavorite: false
         )
         var selfReviewSession = ReviewSession(cards: [card], shuffle: false)
@@ -175,6 +191,8 @@ final class ReviewSessionTests: XCTestCase {
 
         XCTAssertEqual(selfReviewSession.currentItem?.card.isFavorite, true)
         XCTAssertEqual(automaticMemorySession.currentCard?.isFavorite, true)
+        XCTAssertEqual(selfReviewSession.currentItem?.card.deckName, "收藏卡组")
+        XCTAssertEqual(automaticMemorySession.currentCard?.deckName, "收藏卡组")
     }
 
     func testStudyPreferencesPersistExplicitConfiguration() {
@@ -200,6 +218,6 @@ final class ReviewSessionTests: XCTestCase {
     }
 
     private func snapshot(question: String) -> ReviewCardSnapshot {
-        ReviewCardSnapshot(cardID: UUID(), question: question, answer: "答案")
+        ReviewCardSnapshot(cardID: UUID(), question: question, answer: "答案", deckName: "测试卡组")
     }
 }

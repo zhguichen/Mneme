@@ -5,12 +5,20 @@ struct ReviewCardSnapshot: Identifiable, Hashable {
     let id: UUID
     let question: String
     let answer: String
+    let deckName: String
     let isFavorite: Bool
 
-    init(cardID: UUID, question: String, answer: String, isFavorite: Bool = false) {
+    init(
+        cardID: UUID,
+        question: String,
+        answer: String,
+        deckName: String,
+        isFavorite: Bool = false
+    ) {
         id = cardID
         self.question = question
         self.answer = answer
+        self.deckName = deckName
         self.isFavorite = isFavorite
     }
 }
@@ -148,6 +156,7 @@ struct ReviewSession {
                 cardID: card.id,
                 question: card.question,
                 answer: card.answer,
+                deckName: card.deckName,
                 isFavorite: isFavorite
             )
         }
@@ -271,6 +280,7 @@ struct AutomaticMemorySession {
                 cardID: card.id,
                 question: card.question,
                 answer: card.answer,
+                deckName: card.deckName,
                 isFavorite: isFavorite
             )
         }

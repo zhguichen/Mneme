@@ -4,6 +4,7 @@ struct StudySetupRequest: Identifiable {
     let id = UUID()
     let title: String
     let cards: [ReviewCardSnapshot]
+    let showsDeckName: Bool
 }
 
 struct StudySetupView: View {

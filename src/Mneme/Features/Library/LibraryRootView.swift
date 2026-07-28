@@ -774,9 +774,11 @@ struct LibraryRootView: View {
                     cardID: $0.id,
                     question: $0.question,
                     answer: $0.answer,
+                    deckName: $0.deck.name,
                     isFavorite: $0.isFavorite
                 )
-            }
+            },
+            showsDeckName: scope == .allCards
         )
     }
 
@@ -788,6 +790,7 @@ struct LibraryRootView: View {
             studyPresentation = StudyPresentation(
                 title: request.title,
                 cards: request.cards,
+                showsDeckName: request.showsDeckName,
                 configuration: configuration
             )
         }

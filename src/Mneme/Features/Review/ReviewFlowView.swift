@@ -5,15 +5,18 @@ struct StudyPresentation: Identifiable {
     let id = UUID()
     let title: String
     let cards: [ReviewCardSnapshot]
+    let showsDeckName: Bool
     let configuration: StudyConfiguration
 
     init(
         title: String,
         cards: [ReviewCardSnapshot],
+        showsDeckName: Bool,
         configuration: StudyConfiguration
     ) {
         self.title = title
         self.cards = configuration.orderedCards(cards)
+        self.showsDeckName = showsDeckName
         self.configuration = configuration
     }
 }
@@ -195,6 +198,7 @@ private struct SelfReviewFlowView: View {
                     title: presentation.title,
                     progressText: session.progressText,
                     card: item.card,
+                    showsDeckName: presentation.showsDeckName,
                     showsAnswer: phase == .answer,
                     canReturnToPreviousCard: session.canReturnToPreviousCard,
                     onPreviousCard: returnToPreviousCard,
@@ -364,6 +368,7 @@ private struct AutomaticMemoryFlowView: View {
                     title: presentation.title,
                     progressText: session.progressText,
                     card: card,
+                    showsDeckName: presentation.showsDeckName,
                     showsAnswer: session.phase == .answer,
                     canReturnToPreviousCard: session.canReturnToPreviousCard,
                     onPreviousCard: returnToPreviousCard,
@@ -585,6 +590,7 @@ private struct StudyCardView<Actions: View>: View {
     let title: String
     let progressText: String
     let card: ReviewCardSnapshot
+    let showsDeckName: Bool
     let showsAnswer: Bool
     let canReturnToPreviousCard: Bool
     let onPreviousCard: () -> Void
@@ -597,6 +603,7 @@ private struct StudyCardView<Actions: View>: View {
         title: String,
         progressText: String,
         card: ReviewCardSnapshot,
+        showsDeckName: Bool,
         showsAnswer: Bool,
         canReturnToPreviousCard: Bool,
         onPreviousCard: @escaping () -> Void,
@@ -608,6 +615,7 @@ private struct StudyCardView<Actions: View>: View {
         self.title = title
         self.progressText = progressText
         self.card = card
+        self.showsDeckName = showsDeckName
         self.showsAnswer = showsAnswer
         self.canReturnToPreviousCard = canReturnToPreviousCard
         self.onPreviousCard = onPreviousCard
@@ -656,6 +664,13 @@ private struct StudyCardView<Actions: View>: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 36) {
+                    if showsDeckName {
+                        Label(card.deckName, systemImage: "folder")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("所属卡组：\(card.deckName)")
+                    }
+
                     ReviewTextSection(
                         label: "问题",
                         content: card.question,
@@ -814,6 +829,7 @@ private struct ReviewCardEditorSheet: View {
             cardID: card.id,
             question: normalizedQuestion,
             answer: normalizedAnswer,
+            deckName: card.deckName,
             isFavorite: card.isFavorite
         )
         do {
