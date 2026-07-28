@@ -750,7 +750,8 @@ struct LibraryRootView: View {
 
         switch scope {
         case .allCards:
-            return
+            cards = cardSortOption.sorted(allCards)
+            title = "全部卡片"
         case .favorites:
             cards = cardSortOption.sorted(allCards.filter(\.isFavorite))
             title = "收藏"

@@ -86,7 +86,7 @@ struct CardListColumn: View {
                 title: searchText.isEmpty ? title : "搜索结果",
                 count: cards.count,
                 sortOption: $sortOption,
-                showsReviewAction: searchText.isEmpty && scope.canReview,
+                showsReviewAction: searchText.isEmpty,
                 onCreateCard: onCreateCard,
                 onStartStudy: onStartStudy,
                 isSelectionMode: $isSelectionMode,
@@ -238,7 +238,7 @@ private struct CardListHeader: View {
                     .controlSize(.small)
                     .keyboardShortcut("r", modifiers: .command)
                     .disabled(count == 0)
-                    .accessibilityLabel("设置并开始学习当前卡组")
+                    .accessibilityLabel("设置并开始学习当前列表")
             }
 
             Button(isSelectionMode ? "完成选择" : "选择", systemImage: isSelectionMode ? "checkmark.circle" : "checklist") {
@@ -393,7 +393,9 @@ private struct CardListEmptyState: View {
         switch scope {
         case .favorites:
             return "还没有收藏的卡片"
-        case .allCards, .deck:
+        case .allCards:
+            return "还没有卡片"
+        case .deck:
             return "这个卡组还没有卡片"
         }
     }
