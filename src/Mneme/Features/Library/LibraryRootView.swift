@@ -598,6 +598,7 @@ struct LibraryRootView: View {
                 }
             }
         } catch {
+            modelContext.rollback()
             persistenceError = error.localizedDescription
             return
         }
@@ -696,6 +697,7 @@ struct LibraryRootView: View {
                 in: modelContext
             )
         } catch {
+            modelContext.rollback()
             persistenceError = error.localizedDescription
             return
         }
@@ -727,6 +729,7 @@ struct LibraryRootView: View {
                 )
             }
         } catch {
+            modelContext.rollback()
             persistenceError = error.localizedDescription
             return
         }
@@ -853,7 +856,7 @@ struct LibraryRootView: View {
     @discardableResult
     private func saveChanges() -> Bool {
         do {
-            try modelContext.save()
+            try modelContext.saveOrRollback()
             return true
         } catch {
             persistenceError = error.localizedDescription

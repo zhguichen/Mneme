@@ -6,7 +6,7 @@ struct ReviewCardSnapshot: Identifiable, Hashable {
     let question: String
     let answer: String
     let deckName: String
-    let isFavorite: Bool
+    var isFavorite: Bool
 
     init(
         cardID: UUID,
@@ -88,135 +88,66 @@ struct StudyConfiguration: Equatable {
 }
 
 struct ReviewSession {
-    let originalCardCount: Int
+    private var cards: [ReviewCardSnapshot]
+    private var retryIndices: [Int] = []
+    private var position = 0
 
-    private(set) var queue: [ReviewItem]
-    private(set) var firstPassReviewedCount: Int
-    private var previousStates: [ReviewSessionState]
-
-    init(
-        cards: [ReviewCardSnapshot],
-        shuffle: Bool = true
-    ) {
-        originalCardCount = cards.count
-        queue = cards.map { ReviewItem(card: $0, attempts: 0) }
-        if shuffle {
-            queue.shuffle()
-        }
-        firstPassReviewedCount = 0
-        previousStates = []
+    init(cards: [ReviewCardSnapshot], shuffle: Bool = true) {
+        self.cards = shuffle ? cards.shuffled() : cards
     }
+
+    var originalCardCount: Int { cards.count }
+    var isComplete: Bool { position == cards.count + retryIndices.count }
+    var canReturnToPreviousCard: Bool { position > 0 }
 
     var currentItem: ReviewItem? {
-        queue.first
+        guard !isComplete else { return nil }
+        if position < cards.count {
+            return ReviewItem(card: cards[position], attempts: 0)
+        }
+        let index = retryIndices[position - cards.count]
+        return ReviewItem(card: cards[index], attempts: 1)
     }
 
-    var isComplete: Bool {
-        queue.isEmpty
-    }
-
-    var canReturnToPreviousCard: Bool {
-        !previousStates.isEmpty
-    }
-
-    /// 本轮主进度只统计每张卡片的第一次出现，重复巩固不改变总张数。
     var progressText: String {
-        let currentPosition = min(firstPassReviewedCount + 1, originalCardCount)
-        return "\(currentPosition) / \(originalCardCount)"
+        "\(min(position + 1, cards.count)) / \(cards.count)"
     }
 
     mutating func markRemembered() -> UUID? {
-        dequeueCurrentItem()?.card.id
+        advance(forgotten: false)
     }
 
     mutating func markForgotten() -> UUID? {
-        guard let item = dequeueCurrentItem() else {
-            return nil
-        }
+        advance(forgotten: true)
+    }
 
-        if item.attempts == 0 {
-            queue.append(ReviewItem(card: item.card, attempts: 1))
+    private mutating func advance(forgotten: Bool) -> UUID? {
+        guard let item = currentItem else { return nil }
+        if forgotten && item.attempts == 0 {
+            retryIndices.append(position)
         }
+        position += 1
         return item.card.id
     }
 
     mutating func updateCard(_ card: ReviewCardSnapshot) {
-        queue = queue.updating(card)
-        previousStates = previousStates.map { state in
-            ReviewSessionState(
-                queue: state.queue.updating(card),
-                firstPassReviewedCount: state.firstPassReviewedCount
-            )
-        }
+        cards.updateCard(card)
     }
 
     mutating func updateFavorite(for cardID: UUID, isFavorite: Bool) {
-        updateCardSnapshot(for: cardID) { card in
-            ReviewCardSnapshot(
-                cardID: card.id,
-                question: card.question,
-                answer: card.answer,
-                deckName: card.deckName,
-                isFavorite: isFavorite
-            )
-        }
+        cards.updateFavorite(for: cardID, isFavorite: isFavorite)
     }
 
     @discardableResult
     mutating func returnToPreviousCard() -> Bool {
-        guard let state = previousStates.popLast() else {
-            return false
+        guard canReturnToPreviousCard else { return false }
+        position -= 1
+        // 回到首轮时撤销该次评价，重答后再决定是否加入重试。
+        if retryIndices.last == position {
+            retryIndices.removeLast()
         }
-        queue = state.queue
-        firstPassReviewedCount = state.firstPassReviewedCount
         return true
     }
-
-    private mutating func dequeueCurrentItem() -> ReviewItem? {
-        guard !queue.isEmpty else {
-            return nil
-        }
-
-        previousStates.append(
-            ReviewSessionState(
-                queue: queue,
-                firstPassReviewedCount: firstPassReviewedCount
-            )
-        )
-        let item = queue.removeFirst()
-        if item.attempts == 0 {
-            firstPassReviewedCount += 1
-        }
-        return item
-    }
-
-    private mutating func updateCardSnapshot(
-        for cardID: UUID,
-        transform: (ReviewCardSnapshot) -> ReviewCardSnapshot
-    ) {
-        queue = queue.map { item in
-            guard item.card.id == cardID else {
-                return item
-            }
-            return ReviewItem(card: transform(item.card), attempts: item.attempts)
-        }
-        previousStates = previousStates.map { state in
-            ReviewSessionState(
-                queue: state.queue.map { item in
-                    guard item.card.id == cardID else {
-                        return item
-                    }
-                    return ReviewItem(card: transform(item.card), attempts: item.attempts)
-                },
-                firstPassReviewedCount: state.firstPassReviewedCount
-            )
-        }
-    }
-}
-
-private struct ReviewSessionState {
-    let queue: [ReviewItem]
-    let firstPassReviewedCount: Int
 }
 
 enum AutomaticMemoryPhase: Equatable {
@@ -266,24 +197,11 @@ struct AutomaticMemorySession {
     }
 
     mutating func updateCard(_ card: ReviewCardSnapshot) {
-        cards = cards.map { existingCard in
-            existingCard.id == card.id ? card : existingCard
-        }
+        cards.updateCard(card)
     }
 
     mutating func updateFavorite(for cardID: UUID, isFavorite: Bool) {
-        cards = cards.map { card in
-            guard card.id == cardID else {
-                return card
-            }
-            return ReviewCardSnapshot(
-                cardID: card.id,
-                question: card.question,
-                answer: card.answer,
-                deckName: card.deckName,
-                isFavorite: isFavorite
-            )
-        }
+        cards.updateFavorite(for: cardID, isFavorite: isFavorite)
     }
 
     @discardableResult
@@ -306,13 +224,16 @@ struct ReviewItem: Identifiable, Hashable {
     }
 }
 
-private extension [ReviewItem] {
-    func updating(_ card: ReviewCardSnapshot) -> [ReviewItem] {
-        map { item in
-            guard item.card.id == card.id else {
-                return item
-            }
-            return ReviewItem(card: card, attempts: item.attempts)
+private extension Array where Element == ReviewCardSnapshot {
+    mutating func updateCard(_ card: ReviewCardSnapshot) {
+        if let index = firstIndex(where: { $0.id == card.id }) {
+            self[index] = card
+        }
+    }
+
+    mutating func updateFavorite(for cardID: UUID, isFavorite: Bool) {
+        if let index = firstIndex(where: { $0.id == cardID }) {
+            self[index].isFavorite = isFavorite
         }
     }
 }

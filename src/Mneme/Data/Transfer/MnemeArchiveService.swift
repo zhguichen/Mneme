@@ -205,12 +205,7 @@ enum MnemeArchiveService {
         try mergeTombstones(archive.deletionRecords, into: context)
         try applyRecordedDeletions(in: context)
 
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            throw error
-        }
+        try context.save()
 
         return MnemeImportResult(
             insertedDecks: insertedDecks,
@@ -245,19 +240,13 @@ enum MnemeArchiveService {
         }
         for record in archive.cards {
             guard let deck = decksByID[record.deckID] else {
-                context.rollback()
                 throw MnemeArchiveError.cardReferencesMissingDeck
             }
             context.insert(makeCard(from: record, deck: deck))
         }
         try mergeTombstones(archive.deletionRecords, into: context)
 
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            throw error
-        }
+        try context.save()
 
         return MnemeImportResult(
             insertedDecks: archive.decks.count,

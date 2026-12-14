@@ -3,6 +3,28 @@ import XCTest
 @testable import Mneme
 
 final class PersistenceTests: XCTestCase {
+    func testFailedSaveDiscardsPendingInsert() throws {
+        let directory = try FileManager.default.url(
+            for: .itemReplacementDirectory,
+            in: .userDomainMask,
+            appropriateFor: FileManager.default.temporaryDirectory,
+            create: true
+        )
+        let url = directory.appending(path: "Library.store")
+        try autoreleasepool {
+            _ = try ModelContainer(for: Deck.self, MemoryCard.self, configurations: ModelConfiguration(url: url))
+        }
+        let configuration = ModelConfiguration(url: url, allowsSave: false)
+        let container = try ModelContainer(for: Deck.self, MemoryCard.self, configurations: configuration)
+        let context = ModelContext(container)
+        context.insert(Deck(name: "保存失败"))
+
+        XCTAssertThrowsError(try context.saveOrRollback())
+        XCTAssertFalse(context.hasChanges)
+        XCTAssertTrue(context.insertedModelsArray.isEmpty)
+        XCTAssertTrue(try ModelContext(container).fetch(FetchDescriptor<Deck>()).isEmpty)
+    }
+
     func testInMemoryContainerPersistsDeckAndCard() throws {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try ModelContainer(

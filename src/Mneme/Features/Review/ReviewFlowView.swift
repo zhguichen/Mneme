@@ -68,14 +68,12 @@ struct ReviewFlowView: View {
             return false
         }
 
-        let previousDate = card.lastReviewedAt
         card.lastReviewedAt = .now
 
         do {
-            try modelContext.save()
+            try modelContext.saveOrRollback()
             return true
         } catch {
-            card.lastReviewedAt = previousDate
             persistenceError = error.localizedDescription
             showsPersistenceError = true
             return false
@@ -87,24 +85,14 @@ struct ReviewFlowView: View {
             throw ReviewPersistenceError.cardNotFound
         }
 
-        let previousQuestion = card.question
-        let previousAnswer = card.answer
-        let previousUpdatedAt = card.updatedAt
-        guard previousQuestion != editedCard.question || previousAnswer != editedCard.answer else {
+        guard card.question != editedCard.question || card.answer != editedCard.answer else {
             return
         }
         card.question = editedCard.question
         card.answer = editedCard.answer
         card.updatedAt = .now
 
-        do {
-            try modelContext.save()
-        } catch {
-            card.question = previousQuestion
-            card.answer = previousAnswer
-            card.updatedAt = previousUpdatedAt
-            throw error
-        }
+        try modelContext.saveOrRollback()
     }
 
     private func saveFavoriteChange(for cardID: UUID, isFavorite: Bool) -> Bool {
@@ -114,16 +102,12 @@ struct ReviewFlowView: View {
             return false
         }
 
-        let previousValue = card.isFavorite
-        let previousDate = card.favoriteUpdatedAt
         card.setFavorite(isFavorite)
 
         do {
-            try modelContext.save()
+            try modelContext.saveOrRollback()
             return true
         } catch {
-            card.isFavorite = previousValue
-            card.favoriteUpdatedAt = previousDate
             persistenceError = error.localizedDescription
             showsPersistenceError = true
             return false

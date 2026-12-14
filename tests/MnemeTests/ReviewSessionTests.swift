@@ -2,6 +2,20 @@ import XCTest
 @testable import Mneme
 
 final class ReviewSessionTests: XCTestCase {
+    func testChangingFirstPassDecisionRemovesOnlyItsRetry() {
+        let first = snapshot(question: "第一张")
+        let second = snapshot(question: "第二张")
+        var session = ReviewSession(cards: [first, second], shuffle: false)
+        XCTAssertEqual(session.markForgotten(), first.id)
+        XCTAssertEqual(session.markForgotten(), second.id)
+        XCTAssertEqual(session.markRemembered(), first.id)
+        XCTAssertTrue(session.returnToPreviousCard())
+        XCTAssertTrue(session.returnToPreviousCard())
+        XCTAssertEqual(session.markRemembered(), second.id)
+        XCTAssertEqual(session.markForgotten(), first.id)
+        XCTAssertTrue(session.isComplete)
+    }
+
     func testFirstForgottenCardReturnsAfterRemainingCards() {
         let first = snapshot(question: "第一张")
         let second = snapshot(question: "第二张")

@@ -85,12 +85,7 @@ enum CardBatchImportService {
             )
         }
 
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            throw error
-        }
+        try context.saveOrRollback()
 
         return batch.cards.count
     }
