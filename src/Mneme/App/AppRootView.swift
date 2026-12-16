@@ -5,8 +5,10 @@ struct AppRootView: View {
 #if os(macOS)
         LibraryRootView()
             .frame(minWidth: 860, minHeight: 560)
+            .tint(MnemeTheme.accent)
 #else
         LibraryRootView()
+            .tint(MnemeTheme.accent)
 #endif
     }
 }

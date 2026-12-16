@@ -61,77 +61,141 @@ struct CardEditorView: View {
     let onCancel: () -> Void
     let onSave: () -> Void
 
+    // 问题和答案均为必填普通文本；保存按钮在两者均非空时启用（Cmd+Return 快捷保存）。
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
-                HStack {
-                    Text(isCreating ? "新建卡片" : "编辑卡片")
-                        .font(.system(.title2, design: .serif, weight: .semibold))
-                    Spacer()
-                    Button("取消", action: onCancel)
-                    Button("保存", action: onSave)
-                        .buttonStyle(.borderedProminent)
-                        .keyboardShortcut(.return, modifiers: .command)
-                        .disabled(!draft.normalized.isValid)
-                }
+        VStack(spacing: 0) {
+            topBar
 
-                VStack(alignment: .leading, spacing: 9) {
-                    Text("问题")
-                        .font(.headline)
-                    TextField("输入你想记住的问题", text: $draft.question, axis: .vertical)
-                        .lineLimit(2...6)
-                        .textFieldStyle(.roundedBorder)
-                        .focused($focusedField, equals: .question)
-                }
+            ScrollView {
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
 
-                VStack(alignment: .leading, spacing: 9) {
-                    Text("答案")
-                        .font(.headline)
-                    ZStack(alignment: .topLeading) {
-                        if draft.answer.isEmpty {
-                            Text("输入答案")
-                                .foregroundStyle(.tertiary)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 9)
-                                .allowsHitTesting(false)
-                        }
-                        TextEditor(text: $draft.answer)
-                            .font(.body)
-                            .focused($focusedField, equals: .answer)
-                            .scrollContentBackground(.hidden)
-                            .padding(4)
+                    VStack(alignment: .leading, spacing: 22) {
+                        questionSection
+                        answerSection
+                        deckSection
                     }
-                    .frame(minHeight: 180)
-                    .background(Color.primary.opacity(0.045), in: .rect(cornerRadius: 7))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 7)
-                            .stroke(Color.secondary.opacity(0.23))
-                    }
-                }
+                    .frame(maxWidth: 720, alignment: .leading)
 
-                Picker("卡组", selection: $draft.deckID) {
-                    ForEach(decks, id: \.id) { deck in
-                        Text(deck.name).tag(deck.id)
-                    }
+                    Spacer(minLength: 0)
                 }
-                .pickerStyle(.menu)
-
-                Text("问题和答案均为必填项。内容仅保存为普通文本。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                .padding(editorPadding)
             }
-            .frame(maxWidth: 720, alignment: .leading)
-            .padding(editorPadding)
         }
+        .background(MnemeTheme.canvasBackground)
         .defaultFocus($focusedField, .question)
-        .tint(.indigo)
+    }
+
+    private var topBar: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Text(isCreating ? "新建卡片" : "编辑卡片")
+                    .font(MnemeTheme.Typography.pageTitle)
+
+                Spacer()
+
+                Button("取消", action: onCancel)
+                    .buttonStyle(.bordered)
+                Button("保存", action: onSave)
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(!draft.normalized.isValid)
+            }
+            .padding(.horizontal, topBarHorizontalPadding)
+            .padding(.vertical, 12)
+
+            MnemeHairline()
+        }
+        .background(MnemeTheme.canvasBackground)
+    }
+
+    private var questionSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("问题")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+
+            MnemeInputContainer(isFocused: focusedField == .question) {
+                TextField("输入你想记住的问题", text: $draft.question, axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .font(MnemeTheme.Typography.detailQuestion)
+                    .lineSpacing(4)
+                    .lineLimit(2...6)
+                    .focused($focusedField, equals: .question)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+            }
+        }
+    }
+
+    private var answerSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("答案")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+
+            MnemeInputContainer(isFocused: focusedField == .answer) {
+                ZStack(alignment: .topLeading) {
+                    if draft.answer.isEmpty {
+                        Text("输入答案")
+                            .font(MnemeTheme.Typography.detailAnswer)
+                            .foregroundStyle(.tertiary)
+                            .padding(.horizontal, 15)
+                            .padding(.vertical, 12)
+                            .allowsHitTesting(false)
+                    }
+                    TextEditor(text: $draft.answer)
+                        .font(MnemeTheme.Typography.detailAnswer)
+                        .lineSpacing(5)
+                        .focused($focusedField, equals: .answer)
+                        .scrollContentBackground(.hidden)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                }
+                .frame(minHeight: 210)
+            }
+        }
+    }
+
+    private var deckSection: some View {
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        return HStack(spacing: 12) {
+            Text("卡组")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+
+            Spacer()
+
+            Picker("卡组", selection: $draft.deckID) {
+                ForEach(decks, id: \.id) { deck in
+                    Text(deck.name).tag(deck.id)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .accessibilityLabel("所属卡组")
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(MnemeTheme.surface, in: shape)
+        .overlay {
+            shape.strokeBorder(MnemeTheme.border, lineWidth: 1)
+        }
+    }
+
+    private var topBarHorizontalPadding: CGFloat {
+#if os(macOS)
+        20
+#else
+        16
+#endif
     }
 
     private var editorPadding: CGFloat {
 #if os(macOS)
-        36
+        32
 #else
-        20
+        16
 #endif
     }
 }
@@ -158,25 +222,34 @@ struct DeckEditorSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text(request.kind == .create ? "新建卡组" : "重命名卡组")
-                .font(.system(.title2, design: .serif, weight: .semibold))
+                .font(MnemeTheme.Typography.sheetTitle)
 
-            TextField("卡组名称", text: $name)
-                .textFieldStyle(.roundedBorder)
-                .focused($isNameFocused)
-                .onSubmit(save)
+            MnemeInputContainer(isFocused: isNameFocused) {
+                TextField("卡组名称", text: $name)
+                    .textFieldStyle(.plain)
+                    .focused($isNameFocused)
+                    .onSubmit(save)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+            }
 
             HStack {
                 Spacer()
                 Button("取消") {
                     dismiss()
                 }
+                .keyboardShortcut(.cancelAction)
+
                 Button("保存", action: save)
                     .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
                     .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .padding(24)
         .frame(width: editorWidth)
+        .background(MnemeTheme.canvasBackground)
+        .tint(MnemeTheme.accent)
         .defaultFocus($isNameFocused, true)
     }
 

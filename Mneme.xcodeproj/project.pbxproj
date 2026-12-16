@@ -14,7 +14,7 @@
 		319A00300000000000000006 /* ReviewSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000006 /* ReviewSession.swift */; };
 		319A00300000000000000007 /* MnemeModelContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000007 /* MnemeModelContainer.swift */; };
 		319A00300000000000000008 /* LibraryRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000008 /* LibraryRootView.swift */; };
-		319A00300000000000000009 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000009 /* EmptyStateView.swift */; };
+		319A00300000000000000009 /* MnemeTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A00100000000000000009 /* MnemeTheme.swift */; };
 		319A0030000000000000000A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 319A0010000000000000000B /* Assets.xcassets */; };
 		319A0030000000000000000B /* DeckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A0010000000000000000D /* DeckTests.swift */; };
 		319A0030000000000000000C /* ReviewFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 319A0010000000000000000E /* ReviewFlowView.swift */; };
@@ -61,7 +61,7 @@
 		319A00100000000000000006 /* ReviewSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewSession.swift; sourceTree = "<group>"; };
 		319A00100000000000000007 /* MnemeModelContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MnemeModelContainer.swift; sourceTree = "<group>"; };
 		319A00100000000000000008 /* LibraryRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryRootView.swift; sourceTree = "<group>"; };
-		319A00100000000000000009 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
+		319A00100000000000000009 /* MnemeTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MnemeTheme.swift; sourceTree = "<group>"; };
 		319A0010000000000000000A /* Mneme.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Mneme.entitlements; sourceTree = "<group>"; };
 		319A0010000000000000000B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		319A0010000000000000000C /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
@@ -267,7 +267,7 @@
 		319A00050000000000000010 /* Components */ = {
 			isa = PBXGroup;
 			children = (
-				319A00100000000000000009 /* EmptyStateView.swift */,
+				319A00100000000000000009 /* MnemeTheme.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -457,7 +457,7 @@
 				319A00300000000000000015 /* CardEditorView.swift in Sources */,
 				319A0030000000000000001B /* DataTransferView.swift in Sources */,
 				319A0030000000000000001E /* CardBatchImportView.swift in Sources */,
-				319A00300000000000000009 /* EmptyStateView.swift in Sources */,
+				319A00300000000000000009 /* MnemeTheme.swift in Sources */,
 				319A0030000000000000000C /* ReviewFlowView.swift in Sources */,
 				319A00300000000000000017 /* StudySetupView.swift in Sources */,
 			);

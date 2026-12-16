@@ -54,7 +54,8 @@ struct LibraryRootView: View {
         NavigationSplitView(preferredCompactColumn: $preferredCompactColumn) {
             LibrarySidebar(
                 decks: decks,
-                favoriteCount: allCards.filter(\.isFavorite).count,
+                totalCardCount: allCards.count,
+                favoriteCount: favoriteCount,
                 selectedScope: selectedScope,
                 isSyncing: isSyncing,
                 onSelectScope: { requestNavigation(.selectScope($0)) },
@@ -67,7 +68,7 @@ struct LibraryRootView: View {
                 onMoveDecks: moveDecks
             )
             .navigationTitle("Mneme")
-            .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
+            .navigationSplitViewColumnWidth(min: 204, ideal: 236, max: 296)
         } detail: {
             workspaceContent
         }
@@ -213,22 +214,7 @@ struct LibraryRootView: View {
     private var workspaceContent: some View {
         switch editorMode {
         case .none:
-            CardListColumn(
-                scope: selectedScope,
-                title: title(for: selectedScope),
-                searchText: searchText,
-                sortOption: $cardSortOption,
-                selectedCardID: selectedCardID,
-                decks: decks,
-                onSelectCard: { requestNavigation(.selectCard($0)) },
-                onCreateCard: { requestNewCard() },
-                onStartStudy: { requestNavigation(.startStudy(selectedScope)) },
-                onMoveCard: moveCard,
-                onMoveCards: moveCards,
-                onRequestDeleteCard: { cardPendingDeletion = $0 },
-                onRequestDeleteCards: requestBatchCardDeletion
-            )
-            .searchable(text: $searchText, prompt: "搜索全部卡片")
+            cardListColumn
         case .creating, .editing:
             CardEditorView(
                 draft: $cardDraft,
@@ -245,24 +231,32 @@ struct LibraryRootView: View {
                     onEdit: beginEditingSelectedCard
                 )
             } else {
-                CardListColumn(
-                    scope: selectedScope,
-                    title: title(for: selectedScope),
-                    searchText: searchText,
-                    sortOption: $cardSortOption,
-                    selectedCardID: nil,
-                    decks: decks,
-                    onSelectCard: { requestNavigation(.selectCard($0)) },
-                    onCreateCard: { requestNewCard() },
-                    onStartStudy: { requestNavigation(.startStudy(selectedScope)) },
-                    onMoveCard: moveCard,
-                    onMoveCards: moveCards,
-                    onRequestDeleteCard: { cardPendingDeletion = $0 },
-                    onRequestDeleteCards: requestBatchCardDeletion
-                )
-                .searchable(text: $searchText, prompt: "搜索全部卡片")
+                cardListColumn
             }
         }
+    }
+
+    private var cardListColumn: some View {
+        CardListColumn(
+            scope: selectedScope,
+            title: title(for: selectedScope),
+            searchText: searchText,
+            sortOption: $cardSortOption,
+            selectedCardID: selectedCard?.id,
+            decks: decks,
+            onSelectCard: { requestNavigation(.selectCard($0)) },
+            onCreateCard: { requestNewCard() },
+            onStartStudy: { requestNavigation(.startStudy(selectedScope)) },
+            onMoveCard: moveCard,
+            onMoveCards: moveCards,
+            onRequestDeleteCard: { cardPendingDeletion = $0 },
+            onRequestDeleteCards: requestBatchCardDeletion
+        )
+        .searchable(text: $searchText, prompt: "搜索全部卡片")
+    }
+
+    private var favoriteCount: Int {
+        allCards.filter(\.isFavorite).count
     }
 
     private var selectedCard: MemoryCard? {

@@ -61,6 +61,7 @@ struct CardBatchImportView: View {
             }
         }
         .frame(minWidth: platformMinimumWidth, minHeight: platformMinimumHeight)
+        .tint(MnemeTheme.accent)
         .interactiveDismissDisabled(isImporting)
         .alert(notice?.title ?? "", isPresented: noticeBinding) {
             Button("好") {
@@ -157,12 +158,14 @@ private struct CardBatchPreviewSection: View {
             ForEach(cards) { card in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(card.question)
-                        .font(.body)
+                        .font(MnemeTheme.Typography.listQuestion)
+                        .lineSpacing(3)
                     Text(card.answer)
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                        .lineSpacing(2)
                 }
-                .padding(.vertical, 4)
+                .padding(.vertical, 6)
                 .accessibilityElement(children: .combine)
             }
         } header: {

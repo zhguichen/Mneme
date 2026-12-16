@@ -129,9 +129,16 @@ struct DataTransferView: View {
                     }
 
                     DisclosureGroup("查看 JSON 格式") {
+                        let codeShape = RoundedRectangle(cornerRadius: 8, style: .continuous)
                         Text(verbatim: Self.cardBatchJSONExample)
                             .font(.caption.monospaced())
                             .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(10)
+                            .background(MnemeTheme.inputSurface, in: codeShape)
+                            .overlay {
+                                codeShape.strokeBorder(MnemeTheme.border, lineWidth: 1)
+                            }
                             .padding(.vertical, 4)
                     }
                 } header: {
@@ -151,6 +158,7 @@ struct DataTransferView: View {
             }
         }
         .frame(minWidth: platformMinimumWidth, minHeight: platformMinimumHeight)
+        .tint(MnemeTheme.accent)
         .fileExporter(
             isPresented: $showsExporter,
             document: exportDocument,
@@ -380,6 +388,7 @@ private struct ImportPreviewView: View {
             }
         }
         .frame(minWidth: platformMinimumWidth, minHeight: platformMinimumHeight)
+        .tint(MnemeTheme.accent)
         .alert("替换当前资料库？", isPresented: $showsReplaceConfirmation) {
             Button("替换全部", role: .destructive) {
                 if onImport(archive, .replace) {

@@ -26,48 +26,48 @@ struct StudySetupView: View {
         _configuration = State(initialValue: preferences.load())
     }
 
+    // 自主复习：主动显示答案，还没记住的卡片会在本轮稍后再出现一次。
+    // 自动记忆：按设定时间自动显示答案并进入下一张，不记录记住或忘记。
+    // 卡片顺序：随机顺序在每次开始时打乱；列表顺序按当前卡片列表从上到下学习。
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("开始学习")
-                    .font(.system(.title2, design: .serif, weight: .semibold))
-                Text("\(request.title) · \(request.cards.count) 张卡片")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(MnemeTheme.Typography.sheetTitle)
+                HStack(spacing: 6) {
+                    Text(request.title)
+                        .lineLimit(1)
+                    Text("·")
+                        .foregroundStyle(.tertiary)
+                    Text("\(request.cards.count) 张卡片")
+                        .monospacedDigit()
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
             }
 
-            VStack(alignment: .leading, spacing: 10) {
-                Text("模式")
-                    .font(.headline)
+            StudySetupGroupCard(title: "模式") {
                 Picker("学习模式", selection: $configuration.mode) {
                     ForEach(StudyMode.allCases) { mode in
                         Text(mode.title).tag(mode)
                     }
                 }
                 .pickerStyle(.segmented)
-
-                Text(modeDescription)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             if configuration.mode == .automaticMemory {
-                AutomaticMemoryTimingFields(configuration: $configuration)
+                StudySetupGroupCard(title: "自动时间") {
+                    AutomaticMemoryTimingFields(configuration: $configuration)
+                }
             }
 
-            VStack(alignment: .leading, spacing: 10) {
-                Text("卡片顺序")
-                    .font(.headline)
+            StudySetupGroupCard(title: "卡片顺序") {
                 Picker("卡片顺序", selection: $configuration.order) {
                     ForEach(StudyOrder.allCases) { order in
                         Text(order.title).tag(order)
                     }
                 }
                 .pickerStyle(.segmented)
-
-                Text(configuration.order == .shuffled ? "每次开始时重新打乱卡片。" : "按照当前卡片列表从上到下学习。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             HStack {
@@ -88,26 +88,45 @@ struct StudySetupView: View {
                 .disabled(!configuration.isValid)
                 .accessibilityHint("保存本次设置并进入\(configuration.mode.title)")
             }
+            .padding(.top, 4)
         }
-        .padding(28)
+        .padding(24)
         .frame(width: setupWidth)
-        .tint(.indigo)
+        .background(MnemeTheme.canvasBackground)
+        .tint(MnemeTheme.accent)
     }
 
     private var setupWidth: CGFloat? {
 #if os(macOS)
-        460
+        440
 #else
         nil
 #endif
     }
+}
 
-    private var modeDescription: String {
-        switch configuration.mode {
-        case .selfReview:
-            return "主动显示答案，并判断是否记住；还没记住的卡片会在本轮稍后再出现一次。"
-        case .automaticMemory:
-            return "按照设定时间自动显示答案并进入下一张，不记录记住或忘记。"
+private struct StudySetupGroupCard<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    init(title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+            content
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(MnemeTheme.surface, in: shape)
+        .overlay {
+            shape.strokeBorder(MnemeTheme.border, lineWidth: 1)
         }
     }
 }
@@ -117,13 +136,11 @@ private struct AutomaticMemoryTimingFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("自动时间")
-                .font(.headline)
-
             DurationField(
                 title: "问题显示时间",
                 value: $configuration.questionDuration
             )
+            MnemeHairline()
             DurationField(
                 title: "答案显示时间",
                 value: $configuration.answerDuration
@@ -143,16 +160,19 @@ private struct DurationField: View {
     @Binding var value: Int
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             Text(title)
             Spacer()
             TextField("秒数", value: $value, format: .number)
                 .textFieldStyle(.roundedBorder)
+                .font(.body.monospacedDigit())
                 .multilineTextAlignment(.trailing)
-                .frame(width: 72)
+                .frame(width: 68)
                 .accessibilityLabel(title)
             Text("秒")
                 .foregroundStyle(.secondary)
+            Stepper(title, value: $value, in: StudyConfiguration.durationRange)
+                .labelsHidden()
         }
     }
 }

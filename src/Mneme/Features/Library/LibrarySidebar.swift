@@ -4,6 +4,7 @@ struct LibrarySidebar: View {
     let selectedScope: LibraryScope
     let systemDeck: Deck?
     let userDecks: [Deck]
+    let totalCardCount: Int
     let favoriteCount: Int
     let isSyncing: Bool
     let onSelectScope: (LibraryScope) -> Void
@@ -17,6 +18,7 @@ struct LibrarySidebar: View {
 
     init(
         decks: [Deck],
+        totalCardCount: Int,
         favoriteCount: Int,
         selectedScope: LibraryScope,
         isSyncing: Bool,
@@ -32,6 +34,7 @@ struct LibrarySidebar: View {
         self.selectedScope = selectedScope
         systemDeck = decks.first(where: { $0.isSystemDeck })
         userDecks = decks.filter { !$0.isSystemDeck }
+        self.totalCardCount = totalCardCount
         self.favoriteCount = favoriteCount
         self.isSyncing = isSyncing
         self.onSelectScope = onSelectScope
@@ -49,15 +52,15 @@ struct LibrarySidebar: View {
             Section("资料库") {
                 SidebarRow(
                     title: "全部卡片",
-                    systemImage: "rectangle.stack",
-                    count: nil,
+                    systemImage: selectedScope == .allCards ? "rectangle.stack.fill" : "rectangle.stack",
+                    count: totalCardCount,
                     isSelected: selectedScope == .allCards,
                     action: { onSelectScope(.allCards) }
                 )
 
                 SidebarRow(
                     title: "收藏",
-                    systemImage: "star",
+                    systemImage: selectedScope == .favorites ? "star.fill" : "star",
                     count: favoriteCount,
                     isSelected: selectedScope == .favorites,
                     action: { onSelectScope(.favorites) }
@@ -92,9 +95,27 @@ struct LibrarySidebar: View {
             }
 
             Section {
-                Button("新建卡组", systemImage: "folder.badge.plus") {
-                    onCreateDeck()
+                Button(action: onCreateDeck) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "folder.badge.plus")
+                            .font(.subheadline)
+                            .foregroundStyle(MnemeTheme.accent)
+                            .frame(width: 18, alignment: .center)
+
+                        Text("新建卡组")
+                            .font(.body)
+                            .foregroundStyle(MnemeTheme.accent)
+
+                        Spacer()
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, sidebarRowVerticalPadding)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .listRowInsets(EdgeInsets(top: 2, leading: 10, bottom: 2, trailing: 10))
+                .listRowBackground(Color.clear)
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .accessibilityLabel("新建卡组")
             }
@@ -133,9 +154,20 @@ struct LibrarySidebar: View {
             systemDeck?.id
         }
     }
+
+    private var sidebarRowVerticalPadding: CGFloat {
+#if os(macOS)
+        6
+#else
+        8
+#endif
+    }
 }
 
 private struct SidebarRow: View {
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+    @State private var isHovered = false
+
     let title: String
     let systemImage: String
     let count: Int?
@@ -143,28 +175,54 @@ private struct SidebarRow: View {
     let action: () -> Void
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         Button(action: action) {
-            Label {
-                HStack {
-                    Text(title)
-                    Spacer(minLength: 12)
-                    if let count {
-                        Text(count, format: .number)
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            } icon: {
+            HStack(spacing: 10) {
                 Image(systemName: systemImage)
+                    .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? MnemeTheme.accent : .secondary)
+                    .frame(width: 18, alignment: .center)
+
+                Text(title)
+                    .font(.body.weight(isSelected ? .medium : .regular))
+                    .foregroundStyle(isSelected ? MnemeTheme.accent : .primary)
+                    .lineLimit(1)
+
+                Spacer(minLength: 10)
+
+                if let count {
+                    Text(count, format: .number)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(isSelected ? MnemeTheme.accent.opacity(0.85) : .secondary)
+                }
             }
-            .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
-            .contentShape(Rectangle())
+            .padding(.horizontal, 10)
+            .padding(.vertical, verticalPadding)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(rowBackground, in: shape)
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
-        .listRowBackground(isSelected ? Color.accentColor.opacity(0.16) : Color.clear)
+        .onHover { isHovered = $0 }
+        .animation(accessibilityReduceMotion ? nil : .easeOut(duration: 0.14), value: isHovered)
+        .listRowInsets(EdgeInsets(top: 2, leading: 10, bottom: 2, trailing: 10))
+        .listRowBackground(Color.clear)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var rowBackground: Color {
+        if isSelected {
+            return MnemeTheme.accentSoft
+        }
+        return isHovered ? Color.primary.opacity(0.045) : .clear
+    }
+
+    private var verticalPadding: CGFloat {
+#if os(macOS)
+        6
+#else
+        8
+#endif
     }
 }
 
@@ -180,7 +238,7 @@ private struct DeckSidebarRow: View {
     var body: some View {
         SidebarRow(
             title: deck.name,
-            systemImage: deck.isSystemDeck ? "tray" : "books.vertical",
+            systemImage: iconName,
             count: deck.cards.count,
             isSelected: isSelected,
             action: onSelect
@@ -196,5 +254,12 @@ private struct DeckSidebarRow: View {
                 Button("删除", systemImage: "trash", role: .destructive, action: onDelete)
             }
         }
+    }
+
+    private var iconName: String {
+        if deck.isSystemDeck {
+            return isSelected ? "tray.fill" : "tray"
+        }
+        return isSelected ? "books.vertical.fill" : "books.vertical"
     }
 }

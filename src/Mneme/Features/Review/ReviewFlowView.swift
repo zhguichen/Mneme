@@ -611,102 +611,131 @@ private struct StudyCardView<Actions: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Button("退出学习", systemImage: "xmark", action: onExit)
-                    .studyControlLabelStyle()
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel("退出本次学习")
+            topBar
 
-                Spacer()
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(progressText)
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .accessibilityLabel("学习进度 \(progressText)")
-                }
-
-                Spacer()
-
-                Button(
-                    card.isFavorite ? "取消收藏" : "收藏",
-                    systemImage: card.isFavorite ? "star.fill" : "star"
-                ) {
-                    onFavoriteChange(!card.isFavorite)
-                }
-                .studyControlLabelStyle()
-                .buttonStyle(.borderless)
-                .accessibilityLabel(card.isFavorite ? "取消收藏当前卡片" : "收藏当前卡片")
-            }
-            .padding(.horizontal, StudyLayout.outerHorizontalPadding)
-            .padding(.top, StudyLayout.topPadding)
-
-            Spacer(minLength: 36)
+            Spacer(minLength: 24)
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 36) {
-                    if showsDeckName {
-                        Label(card.deckName, systemImage: "folder")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel("所属卡组：\(card.deckName)")
-                    }
+                HStack(spacing: 0) {
+                    Spacer(minLength: 0)
 
-                    ReviewTextSection(
-                        label: "问题",
-                        content: card.question,
-                        style: .question
-                    )
+                    readingFolio
+                        .frame(maxWidth: 700)
 
-                    if showsAnswer {
-                        Divider()
-                        ReviewTextSection(
-                            label: "答案",
-                            content: card.answer,
-                            style: .answer
-                        )
-                    }
+                    Spacer(minLength: 0)
                 }
-                .textSelection(.enabled)
-                .frame(maxWidth: 680, alignment: .leading)
                 .padding(.horizontal, StudyLayout.contentHorizontalPadding)
-                .padding(.vertical, 24)
+                .padding(.vertical, 16)
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(showsAnswer ? "问题与答案" : "问题")
 
-            Spacer(minLength: 24)
+            Spacer(minLength: 20)
 
-            ZStack {
-                actions
-
-                HStack {
-                    Button("上一卡片", systemImage: "chevron.left", action: onPreviousCard)
-                        .studyControlLabelStyle()
-                        .buttonStyle(.borderless)
-                        .disabled(!canReturnToPreviousCard)
-                        .accessibilityLabel("返回上一卡片")
-                        .accessibilitySortPriority(1)
-                        .studyPreviousKeyboardShortcut()
-
-                    Spacer()
-
-                    Button("编辑卡片", systemImage: "pencil", action: onEditCard)
-                        .studyControlLabelStyle()
-                        .buttonStyle(.borderless)
-                        .keyboardShortcut("e", modifiers: .command)
-                        .accessibilityLabel("编辑当前卡片")
-                        .accessibilitySortPriority(-1)
-                }
-            }
-            .padding(.horizontal, StudyLayout.outerHorizontalPadding)
-
-            Spacer(minLength: 34)
+            bottomDock
         }
-        .tint(.indigo)
+        .background(MnemeTheme.canvasBackground)
+        .tint(MnemeTheme.accent)
+    }
+
+    private var topBar: some View {
+        HStack(spacing: 12) {
+            Button("退出学习", systemImage: "xmark", action: onExit)
+                .studyControlLabelStyle()
+                .buttonStyle(.borderless)
+                .frame(minWidth: StudyLayout.sideControlMinWidth, alignment: .leading)
+                .accessibilityLabel("退出本次学习")
+
+            Spacer(minLength: 8)
+
+            VStack(alignment: .center, spacing: 2) {
+                Text(title)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Text(progressText)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("学习进度 \(progressText)")
+            }
+
+            Spacer(minLength: 8)
+
+            Button(
+                card.isFavorite ? "取消收藏" : "收藏",
+                systemImage: card.isFavorite ? "star.fill" : "star"
+            ) {
+                onFavoriteChange(!card.isFavorite)
+            }
+            .studyControlLabelStyle()
+            .buttonStyle(.borderless)
+            .foregroundStyle(card.isFavorite ? MnemeTheme.favorite : .secondary)
+            .frame(minWidth: StudyLayout.sideControlMinWidth, alignment: .trailing)
+            .accessibilityLabel(card.isFavorite ? "取消收藏当前卡片" : "收藏当前卡片")
+        }
+        .padding(.horizontal, StudyLayout.outerHorizontalPadding)
+        .padding(.top, StudyLayout.topPadding)
+    }
+
+    private var readingFolio: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            if showsDeckName {
+                Label(card.deckName, systemImage: "folder")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityLabel("所属卡组：\(card.deckName)")
+            }
+
+            Text(card.question)
+                .font(MnemeTheme.Typography.studyQuestion)
+                .foregroundStyle(.primary)
+                .lineSpacing(6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel("问题：\(card.question)")
+
+            if showsAnswer {
+                MnemeAnswerDivider()
+
+                Text(card.answer)
+                    .font(MnemeTheme.Typography.studyAnswer)
+                    .foregroundStyle(.primary)
+                    .lineSpacing(7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel("答案：\(card.answer)")
+            }
+        }
+        .textSelection(.enabled)
+        .padding(StudyLayout.folioPadding)
+        .mnemeFolioSurface(cornerRadius: 16)
+    }
+
+    private var bottomDock: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Button("上一卡片", systemImage: "chevron.left", action: onPreviousCard)
+                .studyControlLabelStyle()
+                .buttonStyle(.borderless)
+                .disabled(!canReturnToPreviousCard)
+                .frame(minWidth: StudyLayout.sideControlMinWidth, alignment: .leading)
+                .accessibilityLabel("返回上一卡片")
+                .accessibilitySortPriority(1)
+                .studyPreviousKeyboardShortcut()
+
+            Spacer(minLength: 8)
+
+            actions
+
+            Spacer(minLength: 8)
+
+            Button("编辑卡片", systemImage: "pencil", action: onEditCard)
+                .studyControlLabelStyle()
+                .buttonStyle(.borderless)
+                .frame(minWidth: StudyLayout.sideControlMinWidth, alignment: .trailing)
+                .keyboardShortcut("e", modifiers: .command)
+                .accessibilityLabel("编辑当前卡片")
+                .accessibilitySortPriority(-1)
+        }
+        .padding(.horizontal, StudyLayout.outerHorizontalPadding)
+        .padding(.bottom, StudyLayout.bottomPadding)
     }
 }
 
@@ -731,24 +760,23 @@ private struct ReviewCardEditorSheet: View {
         _answer = State(initialValue: card.answer)
     }
 
+    // 问题和答案均为必填；修改只在点击保存（Cmd+Return）后写入资料库并更新当前会话快照。
     var body: some View {
         NavigationStack {
             Form {
                 Section("问题") {
                     TextField("输入你想记住的问题", text: $question, axis: .vertical)
+                        .font(MnemeTheme.Typography.detailQuestion)
                         .lineLimit(2...6)
                         .focused($focusedField, equals: .question)
                 }
 
                 Section("答案") {
                     TextEditor(text: $answer)
+                        .font(MnemeTheme.Typography.detailAnswer)
                         .frame(minHeight: 180)
                         .focused($focusedField, equals: .answer)
                 }
-
-                Text("问题和答案均为必填项；修改只会在点击保存后写入资料库。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
             .formStyle(.grouped)
             .navigationTitle("编辑卡片")
@@ -766,6 +794,7 @@ private struct ReviewCardEditorSheet: View {
             }
         }
         .frame(minWidth: editorMinimumWidth, minHeight: editorMinimumHeight)
+        .tint(MnemeTheme.accent)
         .defaultFocus($focusedField, .question)
         .alert("无法保存卡片", isPresented: $showsSaveError) {
             Button("好") {
@@ -831,41 +860,7 @@ private enum ReviewEditorField {
     case answer
 }
 
-private enum ReviewTextStyle: Equatable {
-    case question
-    case answer
-}
-
-private struct ReviewTextSection: View {
-    let label: String
-    let content: String
-    let style: ReviewTextStyle
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(label)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(style == .question ? Color.secondary : Color.indigo)
-
-            Text(content)
-                .font(font)
-                .foregroundStyle(style == .question ? Color.primary : Color.secondary)
-                .lineSpacing(style == .question ? 3 : 5)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var font: Font {
-        switch style {
-        case .question:
-            return .system(.title, design: .serif, weight: .medium)
-        case .answer:
-            return .system(.title3, design: .serif)
-        }
-    }
-}
-
+// 自主复习快捷键：Space 显示答案；1 或左方向键标为还没记住；2 或右方向键标为记住了并进入下一张；Esc 请求退出。
 private struct SelfReviewActionBar: View {
     let phase: SelfReviewPhase
     let onRevealAnswer: () -> Void
@@ -873,7 +868,7 @@ private struct SelfReviewActionBar: View {
     let onRemembered: () -> Void
 
     var body: some View {
-        VStack(spacing: 12) {
+        Group {
             if phase == .question {
                 Button(action: onRevealAnswer) {
                     Label("显示答案", systemImage: "eye")
@@ -883,12 +878,6 @@ private struct SelfReviewActionBar: View {
                 .controlSize(.large)
                 .studyControlLabelStyle()
                 .accessibilityHint("也可以按空格键显示答案")
-
-#if os(macOS)
-                Text("Space 显示答案")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-#endif
             } else {
                 HStack(spacing: 16) {
                     Button(action: onForgotten) {
@@ -909,18 +898,13 @@ private struct SelfReviewActionBar: View {
                     .studyControlLabelStyle()
                     .accessibilityHint("进入下一张；也可以按 2 或右方向键")
                 }
-
-#if os(macOS)
-                Text("1 还没记住     2 下一张")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-#endif
             }
         }
-        .frame(minHeight: 74, alignment: .top)
+        .frame(minHeight: 52, alignment: .center)
     }
 }
 
+// 自动记忆快捷键：Space 立即推进当前阶段；P 暂停或继续；Esc 请求退出。倒计时仅保留文字状态，不显示进度条。
 private struct AutomaticMemoryActionBar: View {
     let phase: AutomaticMemoryPhase
     let isPaused: Bool
@@ -960,15 +944,8 @@ private struct AutomaticMemoryActionBar: View {
                 .keyboardShortcut(.space, modifiers: [])
                 .accessibilityHint("也可以按空格键")
             }
-
-#if os(macOS)
-            Text("Space 执行当前阶段     P 暂停或继续")
-                .font(.caption)
-                .foregroundStyle(.tertiary)
-#endif
         }
-        .frame(minHeight: 112, alignment: .top)
-        .frame(maxWidth: 420)
+        .frame(minHeight: 90, alignment: .top)
     }
 }
 
@@ -1018,22 +995,40 @@ private struct StudyCompletionView: View {
     let onDone: () -> Void
 
     var body: some View {
-        VStack(spacing: 28) {
+        VStack(spacing: 24) {
             Spacer()
 
-            Text(title)
-                .font(.system(.largeTitle, design: .serif, weight: .medium))
-            Text("共学习 \(cardCount) 张卡片")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            ZStack {
+                Circle()
+                    .fill(MnemeTheme.accentSoft)
+                    .frame(width: 64, height: 64)
+
+                Image(systemName: "checkmark")
+                    .font(.system(size: 26, weight: .medium))
+                    .foregroundStyle(MnemeTheme.accent)
+            }
+            .accessibilityHidden(true)
+
+            VStack(spacing: 8) {
+                Text(title)
+                    .font(MnemeTheme.Typography.completionTitle)
+                Text("共学习 \(cardCount) 张卡片")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
 
             Button("完成", action: onDone)
                 .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+                .padding(.top, 4)
 
             Spacer()
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(48)
-        .tint(.indigo)
+        .background(MnemeTheme.canvasBackground)
+        .tint(MnemeTheme.accent)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("\(title)，共学习 \(cardCount) 张卡片")
     }
@@ -1095,7 +1090,15 @@ private enum StudyLayout {
 
     static var contentHorizontalPadding: CGFloat {
 #if os(macOS)
-        48
+        32
+#else
+        20
+#endif
+    }
+
+    static var folioPadding: CGFloat {
+#if os(macOS)
+        36
 #else
         24
 #endif
@@ -1106,6 +1109,22 @@ private enum StudyLayout {
         24
 #else
         16
+#endif
+    }
+
+    static var bottomPadding: CGFloat {
+#if os(macOS)
+        32
+#else
+        24
+#endif
+    }
+
+    static var sideControlMinWidth: CGFloat {
+#if os(macOS)
+        104
+#else
+        44
 #endif
     }
 }
